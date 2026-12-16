@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-8">
+<meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
+<meta name="al-dia-shell" content="v9-astra-9">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -113,7 +113,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 try {
  const nav=performance.getEntriesByType('navigation')[0];
  const app=navigator.standalone===true||['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches);
- if(app&&!document.hidden&&matchMedia('(prefers-reduced-motion: no-preference)').matches&&
+ if(app&&!document.hidden&&
     (!nav||nav.type==='navigate')&&!sessionStorage.getItem('v9:aldia-entrada'))
   document.documentElement.classList.add('ad-launch');
 } catch {}
@@ -962,124 +962,219 @@ button:active:not(:disabled){transition-duration:.08s}
 @media(max-width:340px){.welcome .intro>.link[data-act=demo]{margin-left:0;display:flex;margin-inline:auto}}
 @media(min-width:860px){.welcome .intro>.link[data-act=demo]{margin-left:0;margin-top:0}}
 
-/* Entrada de marca de la app instalada (≈2,4 s). Android muestra su propia pantalla con el
-   icono grande antes de que exista la página; la web no puede quitarla. Para que dure lo menos
-   posible, esta capa se pinta antes del arranque pesado (ver el cargador al final del HTML), y
-   la entrada empieza con el símbolo grande y centrado, como lo deja Android, para que el paso
-   sea continuo: el símbolo se encoge hasta su sitio y aparece el nombre. Solo transform y
-   opacity, que el navegador anima aunque el arranque ocupe el hilo principal. Sin rebotes ni
-   sobremarcha. La capa no recibe toques ni foco. */
+/* Entrada de marca de la app instalada (≈1,6 s). Android pinta primero su propia pantalla de
+   arranque (el icono adaptable sobre el blanco del manifiesto); la web no puede quitarla. El
+   primer cuadro web la continúa: mismo fondo blanco, mismo centro y el símbolo dentro de un
+   círculo de 160 px (≈160 dp, el círculo de Android 12+), con el dibujo al tamaño del icono
+   adaptable. Desde ese primer cuadro todo se mueve: el círculo se encoge y gira hasta la
+   baldosa, las piezas del símbolo se separan y vuelven a su sitio, unas esferas de la paleta
+   salen despedidas y las letras se acomodan una a una. Solo transform (translate, scale, rotate)
+   y opacity, que el navegador anima aunque el arranque ocupe el hilo principal. La capa no
+   recibe toques ni foco. Con movimiento reducido se ve la marca quieta y solo se desvanece. */
 #brandIntro{display:none}
 html.ad-launch #brandIntro{
+ /* Escalas iniciales respecto al símbolo final (1,54em): círculo de 160 px, baldosa inscrita en
+    él (135 px) y dibujo a 221 px: así mide 148 px, igual que en mask-512 a 240 dp. */
+ --adi-f:44px;--adi-sc:2.361;--adi-st:1.993;--adi-sg:3.262;
+ --adi-t:.78s;--adi-e:cubic-bezier(.55,0,.15,1);
  position:fixed;inset:0;z-index:40;display:grid;place-items:center;
- background:var(--bg);color:var(--ink);pointer-events:none;user-select:none;
+ background:#fff;color:#112522;pointer-events:none;user-select:none;
  /* Por si algo fallara, un retiro automático que no depende del JavaScript. */
- animation:adiSafe 1ms 9s forwards;
+ animation:adiSafe 1ms 6s forwards;
 }
+@media(max-width:379px){html.ad-launch #brandIntro{--adi-f:40px;--adi-sc:2.597;--adi-st:2.192;--adi-sg:3.588}}
 /* La salida la da el JavaScript cuando el tablero ya está listo, con el retraso que falte para
    que la marca se haya podido leer (--adi-exit). */
 html.ad-launch #brandIntro.adi-go{
- animation:adiExit .45s var(--adi-exit,0ms) cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 9s forwards;
+ animation:adiExit .3s var(--adi-exit,0ms) cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 6s forwards;
 }
 html.ad-launch #brandIntro *{pointer-events:none}
 html.ad-launch .adi-lockup{
  display:flex;align-items:center;gap:.33em;
- font-size:clamp(2.2rem,11vw,2.85rem);font-weight:700;letter-spacing:-.055em;line-height:1.1;white-space:nowrap;
+ font-size:var(--adi-f);font-weight:700;letter-spacing:-.055em;line-height:1.1;white-space:nowrap;
 }
+/* 1,36em es la mitad del nombre más el espacio: el símbolo empieza en el centro de la pantalla. */
 html.ad-launch .adi-mark{
- width:1.54em;height:1.54em;flex:none;border-radius:.46em;
- position:relative;z-index:1;will-change:transform;animation:adiMark .95s both;
+ position:relative;display:block;width:1.54em;height:1.54em;flex:none;z-index:1;
+ will-change:translate;animation:adiMove var(--adi-t) var(--adi-e) both;
 }
-[data-theme=dark] .adi-mark{outline:1px solid #4c8675}
+html.ad-launch .adi-mark>*{position:absolute;inset:0;display:block;width:100%;height:100%}
+html.ad-launch .adi-bg{background:#063d37;will-change:scale,rotate,opacity}
+/* Mismo color, sin fundidos: el círculo empieza envolviendo a la baldosa y termina inscrito en
+   ella, así sus esquinas asoman poco a poco y el círculo parece convertirse en la baldosa. */
+html.ad-launch .adi-c{border-radius:50%;animation:adiShrinkC var(--adi-t) var(--adi-e) both}
+html.ad-launch .adi-s{border-radius:27.7%;animation:adiShrinkS var(--adi-t) var(--adi-e) both,adiTurn var(--adi-t) var(--adi-e) both}
+html.ad-launch .adi-p{overflow:visible;will-change:scale,rotate,translate}
+html.ad-launch .adi-arc{animation:adiShrinkG var(--adi-t) var(--adi-e) both,adiSwing var(--adi-t) ease-in-out both}
+html.ad-launch .adi-check{animation:adiShrinkG var(--adi-t) var(--adi-e) both,adiDip var(--adi-t) ease-in-out both}
+html.ad-launch .adi-spark{animation:adiShrinkG var(--adi-t) var(--adi-e) both,adiFly var(--adi-t) ease-in-out both}
+/* Esferas de la paleta que salen del símbolo y se apagan. */
+html.ad-launch .adi-dots i{
+ position:absolute;left:50%;top:50%;width:.26em;height:.26em;margin:-.13em;border-radius:50%;
+ background:#ccfb80;opacity:0;will-change:translate,scale,opacity;
+ animation:adiBurst .95s .1s cubic-bezier(.2,.7,.3,1) both;
+}
+html.ad-launch .adi-dots i:nth-child(1){--x:-2.3em;--y:-1.7em}
+html.ad-launch .adi-dots i:nth-child(2){--x:.4em;--y:-2.9em;background:#b9a7ff;width:.36em;height:.36em;margin:-.18em}
+html.ad-launch .adi-dots i:nth-child(3){--x:2.6em;--y:-1.5em;background:#a8efc9}
+html.ad-launch .adi-dots i:nth-child(4){--x:3.1em;--y:1.1em;background:#b9a7ff;width:.18em;height:.18em;margin:-.09em}
+html.ad-launch .adi-dots i:nth-child(5){--x:1.2em;--y:2.7em;width:.34em;height:.34em;margin:-.17em}
+html.ad-launch .adi-dots i:nth-child(6){--x:-1.6em;--y:2.4em;background:#a8efc9;width:.2em;height:.2em;margin:-.1em}
+html.ad-launch .adi-dots i:nth-child(7){--x:-3em;--y:.5em;background:#063d37;width:.16em;height:.16em;margin:-.08em}
+html.ad-launch .adi-dots i:nth-child(8){--x:4.2em;--y:-.3em;width:.14em;height:.14em;margin:-.07em}
 html.ad-launch .adi-name>span{
- display:inline-block;will-change:transform,opacity;
- animation:adiLetter .42s cubic-bezier(.2,.75,.25,1) both;
+ display:inline-block;transform-origin:0 100%;will-change:translate,rotate,opacity;
+ animation:adiLetter .5s cubic-bezier(.2,.75,.25,1) both;
 }
-html.ad-launch .adi-name>span:nth-child(1){animation-delay:.6s}
-html.ad-launch .adi-name>span:nth-child(2){animation-delay:.655s}
-html.ad-launch .adi-name>span:nth-child(3){animation-delay:.73s}
-html.ad-launch .adi-name>span:nth-child(4){animation-delay:.785s}
-html.ad-launch .adi-name>span:nth-child(5){animation-delay:.84s}
-/* 1,36em es la mitad del nombre más el espacio: el símbolo empieza en el centro de la pantalla.
-   2,2 veces su tamaño se acerca al icono de la pantalla de Android. */
-@keyframes adiMark{
- 0%{transform:translateX(1.36em) scale(2.2);animation-timing-function:linear}
- 16%{transform:translateX(1.36em) scale(2.2);animation-timing-function:cubic-bezier(.45,0,.2,1)}
- 100%{transform:none}
-}
-@keyframes adiLetter{from{opacity:.002;transform:translateY(.3em)}to{opacity:1;transform:none}}
+html.ad-launch .adi-name>span:nth-child(1){animation-delay:.34s}
+html.ad-launch .adi-name>span:nth-child(2){animation-delay:.39s}
+html.ad-launch .adi-name>span:nth-child(3){animation-delay:.44s}
+html.ad-launch .adi-name>span:nth-child(4){animation-delay:.49s}
+html.ad-launch .adi-name>span:nth-child(5){animation-delay:.54s}
+@keyframes adiMove{from{translate:1.36em 0}to{translate:0 0}}
+@keyframes adiShrinkC{from{scale:var(--adi-sc)}to{scale:1}}
+@keyframes adiShrinkS{from{scale:var(--adi-st)}to{scale:1}}
+@keyframes adiShrinkG{from{scale:var(--adi-sg)}to{scale:1}}
+@keyframes adiTurn{from{rotate:-10deg}to{rotate:0deg}}
+@keyframes adiSwing{0%,100%{rotate:0deg}45%{rotate:-18deg}}
+@keyframes adiDip{0%,100%{translate:0 0}45%{translate:-.06em .16em}}
+@keyframes adiFly{0%,100%{translate:0 0;rotate:0deg}45%{translate:.55em -.55em;rotate:-28deg}}
+@keyframes adiBurst{0%{translate:0 0;scale:.2;opacity:0}22%{opacity:1}100%{translate:var(--x) var(--y);scale:1;opacity:0}}
+@keyframes adiLetter{from{opacity:.002;translate:.5em .12em;rotate:16deg}to{opacity:1;translate:0 0;rotate:0deg}}
 @keyframes adiExit{from{opacity:1}to{opacity:0}}
 @keyframes adiSafe{to{visibility:hidden;opacity:0}}
-@media(prefers-reduced-motion:reduce){#brandIntro{display:none!important}}
+/* Movimiento reducido: la marca aparece ya armada y solo se desvanece hacia la portada. */
+@media(prefers-reduced-motion:reduce){
+ html.ad-launch #brandIntro .adi-lockup *{animation:none!important}
+ html.ad-launch #brandIntro .adi-c,html.ad-launch #brandIntro .adi-dots{display:none}
+}
 
-/* Nubi dentro de Al día. Usa la paleta de skin.css, así respeta el tema claro y el oscuro. */
+/* Nubi dentro de Al día. El chat tiene su propio fondo (Claro por defecto, Oscuro o una foto de la
+   galería con velo), independiente del tema de la app: redefine la paleta de skin.css dentro del
+   diálogo y todo lo de dentro la hereda. */
 html.nb-open{overflow:hidden}
 .nubi-entry{padding:0;display:grid;place-items:center;overflow:hidden}
 .nubi-entry img{width:36px;height:36px;object-fit:contain;pointer-events:none}
-dialog.nubi{position:fixed;inset:var(--nb-top,0px) auto auto 0;margin:0;width:100%;max-width:none;height:var(--nb-h,100dvh);max-height:none;padding:0;border:0;border-radius:0;background:var(--bg);color:var(--ink);overflow:hidden}
-dialog.nubi[open]{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto}
+dialog.nubi,dialog.nubi[data-fondo=foto]{
+ color-scheme:light;--bg:#fff;--ink:#112522;--quiet:#52635f;--surface:#fff;--soft:#f1f5f4;--control:#f9fbfa;--line:#dce4e1;--line2:#cdd9d6;--button:#084c3e;--on-button:#fff;--accent:#006953;--warn:#aa331f;--lav:#f1eeff;--lavink:#362c63;--focus:#6b4bd7;--pop:0 14px 40px -20px #10292451;
+ --nb-head:var(--bg);--nb-burbuja:var(--soft);--nb-borde:transparent;--nb-astro:#c5f27a;--nb-astro-borde:#0b5a49;
+}
+dialog.nubi[data-fondo=oscuro]{
+ color-scheme:dark;--bg:#0b0f0e;--ink:#f2f6f4;--quiet:#b1bdbb;--surface:#161b1a;--soft:#1c2321;--control:#171d1c;--line:#2a3330;--line2:#444f4b;--button:#bcf882;--on-button:#0e301b;--accent:#a8efc9;--warn:#ffaf92;--lav:#221e35;--lavink:#ece5ff;--focus:#b9a7ff;--pop:0 14px 40px -18px #000;
+ --nb-head:var(--bg);--nb-burbuja:var(--soft);--nb-borde:transparent;--nb-astro:#0e301b;--nb-astro-borde:#0e301b;
+}
+/* Foto: velo claro encima para que el texto se lea siempre igual; burbujas y barras opacas. */
+dialog.nubi[data-fondo=foto]{
+ background:linear-gradient(#ffffffa6,#ffffffc2),var(--nb-foto) center/cover no-repeat,#fff;
+ --nb-head:#ffffffeb;--nb-burbuja:#fffffff2;--nb-borde:#cdd9d6;
+}
+dialog.nubi{position:fixed;inset:var(--nb-top,0px) auto auto 0;margin:0;width:100%;max-width:none;height:var(--nb-h,100dvh);max-height:none;padding:0;border:0;border-radius:0;background-color:var(--bg);color:var(--ink);overflow:hidden}
+dialog.nubi[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 dialog.nubi::backdrop{background:#0b1e1a80}
 @media(min-width:700px){dialog.nubi{inset:0;margin:auto;width:min(560px,92vw);height:min(780px,calc(var(--nb-h,100dvh) - 48px));border-radius:26px;border:1px solid var(--line);box-shadow:var(--pop)}}
-.nb-top{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 12px 0}
-.nb-close{justify-self:start}
-.nb-title{margin:0;text-align:center;font-size:17px;letter-spacing:-.02em;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.nb-title small{display:block;font-size:12px;font-weight:500;color:var(--quiet);letter-spacing:0}
+
+/* ── Cabecera: cerrar y ajustes, Nubi al centro, uso a la derecha ───────────────────────── */
+.nb-top{position:relative;z-index:2;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 12px 8px;background:var(--nb-head);border-bottom:1px solid var(--line)}
+.nb-left{display:flex;gap:6px;justify-self:start}
+.nb-top .round{width:42px;height:42px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:17px;cursor:pointer;padding:0}
+.nb-top .round svg{width:20px;height:20px}
+.nb-who{display:grid;justify-items:center;text-align:center}
+.nb-title{margin:0;font-size:16px;line-height:1.15;letter-spacing:-.02em}
+.nb-title small{display:block;font-size:11.5px;font-weight:500;color:var(--quiet);letter-spacing:0}
 .nb-usewrap{justify-self:end;position:relative}
-.nb-use{display:grid;gap:5px;justify-items:start;min-height:44px;padding:7px 11px;border-radius:14px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);font:600 12px/1.1 inherit;cursor:pointer}
-.nb-meter{display:block;width:78px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
+.nb-use{display:grid;gap:5px;justify-items:start;min-height:42px;padding:7px 11px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-family:inherit;font-weight:600;font-size:12px;line-height:1.1;cursor:pointer}
+.nb-meter{display:block;width:76px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
 .nb-meter i{display:block;height:100%;width:0;border-radius:inherit;background:var(--accent);transition:width .45s var(--curve)}
 .nb-meter.comun{height:3px;margin-top:-2px;opacity:.75}
 .nb-meter.comun i{background:var(--quiet)}
 .nb-use[data-nivel=bajo] .nb-meter.tuyo i{background:var(--warn)}
-.nb-usepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:3;width:min(292px,calc(100vw - 24px));padding:14px 15px;border-radius:16px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);box-shadow:var(--pop);font-size:14px;text-align:left}
-.nb-usepanel h3{margin:0 0 9px;font-size:15px}
-.nb-usepanel h4{margin:10px 0 5px;font-size:13px;color:var(--ink)}
-.nb-usepanel dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:0}
-.nb-usepanel dt{color:var(--quiet)}.nb-usepanel dd{margin:0;text-align:right;font-weight:600}
-.nb-usepanel p{margin:10px 0 0;color:var(--quiet);font-size:13px;line-height:1.35}
+.nb-pop{position:absolute;top:calc(100% + 6px);z-index:3;width:min(300px,calc(100vw - 24px));max-height:calc(var(--nb-h,100dvh) - 120px);overflow:auto;padding:14px 15px;border-radius:16px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);box-shadow:var(--pop);font-size:14px;text-align:left}
+.nb-usepanel{right:0}
+.nb-ajustes{left:12px}
+.nb-pop h3{margin:0 0 9px;font-size:15px}
+.nb-pop h4{margin:10px 0 5px;font-size:13px;color:var(--ink)}
+.nb-pop dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:0}
+.nb-pop dt{color:var(--quiet)}.nb-pop dd{margin:0;text-align:right;font-weight:600}
+.nb-pop p{margin:10px 0 0;color:var(--quiet);font-size:13px;line-height:1.35}
 .nb-usepanel .nb-nd{color:var(--ink);margin:0 0 4px}
-/* Nubecita aprobada: la misma imagen en capas (cara, boca y estrella) con recortes. */
-.nb-avatar{position:relative;width:84px;aspect-ratio:1;margin:-4px 0 -8px}
+
+/* ── Ajustes del chat ─────────────────────────────────────────────────────────────────── */
+.nb-ajustes fieldset{border:0;margin:0;padding:0;display:grid;gap:6px}
+.nb-ajustes legend{font-weight:600;margin-bottom:6px;padding:0}
+.nb-opcion{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer}
+.nb-opcion:has(input:checked){border-color:var(--accent);background:var(--soft)}
+.nb-opcion input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.nb-muestra{width:22px;height:22px;border-radius:7px;margin-left:auto;border:1px solid var(--line2);background:#fff}
+.nb-muestra.oscuro{background:#0b0f0e}
+.nb-muestra.foto{background:linear-gradient(135deg,#c5f27a,#b9a7ff)}
+.nb-foto{display:grid;gap:8px;margin-top:10px}
+.nb-foto[hidden]{display:none}
+.nb-miniatura{height:120px;border-radius:12px;border:1px solid var(--line2);background:linear-gradient(#ffffffa6,#ffffffc2),var(--nb-mini,none) center/cover no-repeat,#f1f5f4;display:flex;align-items:flex-end;padding:8px;color:#112522;font-size:12.5px;font-weight:600}
+.nb-miniatura::before{content:attr(data-texto);padding:4px 9px;border-radius:999px;background:#fffffff2;border:1px solid #cdd9d6}
+.nb-foto-acts{display:flex;flex-wrap:wrap;gap:6px}
+.nb-foto-acts button{flex:1 1 auto;min-height:42px;padding:8px 12px;border-radius:12px;font-size:14px}
+.nb-foto-acts button[hidden]{display:none}
+.nb-ajustes .nb-err{color:var(--warn);margin:4px 0 0}
+
+/* ── Nubecita aprobada: la imagen en capas (cara y estrella) con recortes ─────────────── */
+.nb-avatar{position:relative;width:60px;aspect-ratio:1;margin:-2px 0 0}
 .nb-pose{position:absolute;inset:0;transition:transform .35s var(--curve)}
 .nb-pose>span{position:absolute;inset:0;background:url(./nubecita.webp) center/contain no-repeat}
 .nb-face{clip-path:polygon(0 0,100% 0,100% 21%,74.8% 21%,74.8% 31.9%,80.95% 38.1%,100% 38.1%,100% 100%,0 100%)}
 .nb-star{clip-path:polygon(74.8% 21%,100% 21%,100% 38.1%,80.95% 38.1%,74.8% 31.9%);transform-origin:82.4% 30.2%}
-.nb-smile{clip-path:inset(57.5% 35.5% 34.5% 49%);transform-origin:56.6% 61.3%}
+/* Atención al escribir: se inclina hacia el campo de texto (evento local, nada se envía). */
 .nb-avatar.mira .nb-pose{transform:rotate(-7deg) translate(-3%,4%)}
 @media(prefers-reduced-motion:no-preference){
  .nb-avatar{animation:nbFloat 4.8s ease-in-out infinite}
+ /* La estrellita solo se mueve mientras se espera una respuesta real. */
  dialog.nubi[data-estado=esperando] .nb-star{animation:nbStar 1.1s ease-in-out infinite}
- .nb-avatar.sonrie .nb-smile{animation:nbSmile 1.3s var(--curve)}
  .nb-msg{animation:nbIn .22s var(--curve)}
 }
 @media(prefers-reduced-motion:reduce){.nb-pose,.nb-meter i{transition:none}}
 @keyframes nbFloat{50%{transform:translateY(-4%)}}
 @keyframes nbStar{0%,100%{transform:none}50%{transform:translateY(-3%) scale(1.15) rotate(8deg)}}
-@keyframes nbSmile{0%,100%{transform:none}30%,72%{transform:scale(1.18,1.32)}}
 @keyframes nbIn{from{opacity:0;transform:translateY(5px)}}
-.nb-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:14px 14px 10px;display:flex;flex-direction:column;gap:9px}
-.nb-msg{max-width:86%;padding:10px 13px;border-radius:18px 18px 18px 6px;background:var(--soft);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.42}
-.nb-msg.yo{align-self:flex-end;border-radius:18px 18px 6px 18px;background:var(--button);color:var(--on-button)}
-.nb-msg.nb-local,.nb-msg.aviso{background:var(--lav);color:var(--lavink)}
+
+/* ── Conversación ─────────────────────────────────────────────────────────────────────── */
+.nb-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 14px 12px;display:flex;flex-direction:column;gap:10px;scroll-padding-bottom:12px}
+.nb-msg{max-width:86%;padding:10px 14px;border-radius:20px 20px 20px 6px;background:var(--nb-burbuja);border:1px solid var(--nb-borde);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:15.5px}
+.nb-msg.yo{align-self:flex-end;border-radius:20px 20px 6px 20px;background:var(--button);border-color:transparent;color:var(--on-button)}
+.nb-msg.nb-local,.nb-msg.aviso{background:var(--lav);border-color:transparent;color:var(--lavink);font-size:15px}
 .nb-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;white-space:normal}
 .nb-acts button{min-height:40px;padding:8px 12px;border-radius:12px;font-size:14px}
+.nb-ideas{display:flex;flex-wrap:wrap;gap:7px;align-self:stretch}
+.nb-ideas button{min-height:38px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--nb-burbuja);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .nb-gate{display:grid;gap:9px;padding:15px;border-radius:18px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-size:14px}
 .nb-gate h3{margin:0;font-size:16px}
 .nb-gate ul{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--quiet)}
-.nb-gate label{display:grid;gap:6px;font-weight:600}
-.nb-gate input{font:inherit;font-size:16px;padding:11px 13px;border-radius:12px;border:1px solid var(--line2);background:var(--control);color:var(--ink)}
-.nb-gate .nb-err{margin:0;color:var(--warn);min-height:1em}
-.nb-gate .nb-aviso{margin:0;font-weight:600;color:var(--warn)}
-.nb-compose{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;padding:8px 12px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
-.nb-compose textarea{min-height:46px;margin:0;font:inherit;font-size:16px;line-height:1.35;resize:none;max-height:120px;padding:11px 14px;border-radius:20px;border:1px solid var(--line2);background:var(--control);color:var(--ink)}
-.nb-send,.nb-stop{width:46px;height:46px;border-radius:50%;border:0;background:var(--button);color:var(--on-button);font-size:20px;font-weight:700;cursor:pointer}
+
+/* ── Compositor: una tarjeta con el campo y «Enviar» ──────────────────────────────────── */
+.nb-compose{position:relative;z-index:1;padding:8px 12px calc(6px + env(safe-area-inset-bottom));background:var(--nb-head);border-top:1px solid var(--line)}
+.nb-caja{display:flex;align-items:flex-end;gap:6px;padding:5px 5px 5px 4px;border-radius:24px;border:1px solid var(--line2);background:var(--control)}
+.nb-caja:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.nb-compose textarea{flex:1;min-width:0;min-height:44px;max-height:120px;margin:0;padding:11px 10px;border:0;outline:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;line-height:1.35;resize:none;color:var(--ink)}
+.nb-send,.nb-stop{flex:none;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 15px 0 10px;border-radius:22px;border:0;background:var(--button);color:var(--on-button);font-family:inherit;font-weight:700;font-size:15px;line-height:1;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
+.nb-stop{padding:0 16px}
 .nb-send[hidden],.nb-stop[hidden]{display:none}
-.nb-foot{grid-column:1/-1;margin:0;text-align:center;font-size:11.5px;color:var(--quiet)}
-@media(max-width:360px){.nb-avatar{width:70px}.nb-use{padding:6px 8px}.nb-meter{width:62px}}
+.nb-send[aria-disabled=true]{opacity:.55}
+.nb-send:active{transform:scale(.96)}
+/* Estrellita fugaz propia: cinco puntas con estela lateral. Distinta de la estrella de cuatro
+   puntas de la nubecita, que solo late mientras se espera la respuesta. */
+.nb-fugaz{width:34px;height:20px;flex:none;overflow:visible}
+.nb-fugaz .nb-astro{fill:var(--nb-astro);stroke:var(--nb-astro-borde);stroke-width:1.2;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
+.nb-fugaz .nb-estela{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;opacity:.55;transform-box:fill-box;transform-origin:right center}
+@media(prefers-reduced-motion:no-preference){
+ .nb-send.vuela .nb-astro{animation:nbVuela .6s var(--curve)}
+ .nb-send.vuela .nb-estela{animation:nbEstela .6s var(--curve)}
+}
+@keyframes nbVuela{0%{transform:none;opacity:1}35%{transform:translateX(8px) rotate(36deg) scale(1.15);opacity:1}36%{opacity:0;transform:translateX(-10px) scale(.6)}37%{opacity:0}100%{opacity:1;transform:none}}
+@keyframes nbEstela{0%{transform:none;opacity:.55}35%{transform:scaleX(1.6);opacity:.9}36%,55%{opacity:0;transform:scaleX(.2)}100%{opacity:.55;transform:none}}
+.nb-foot{margin:5px 0 0;text-align:center;font-size:11.5px;color:var(--quiet)}
+@media(max-width:374px){.nb-left{gap:4px}.nb-top .round{width:40px;height:40px}.nb-use{padding:6px 8px}.nb-meter{width:60px}.nb-send{padding:0 12px 0 8px}.nb-fugaz{width:28px}}
 </style>
 </head>
 <body>
-<div id="brandIntro" aria-hidden="true" inert><div class="adi-lockup"><svg class="adi-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="142" fill="#063d37"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg><span class="adi-name"><span>A</span><span>l</span> <span>d</span><span>í</span><span>a</span></span></div></div>
+<div id="brandIntro" aria-hidden="true" inert><div class="adi-lockup"><span class="adi-mark"><span class="adi-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="adi-bg adi-c"></span><span class="adi-bg adi-s"></span><svg class="adi-p adi-arc" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/></svg><svg class="adi-p adi-check" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/></svg><svg class="adi-p adi-spark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg></span><span class="adi-name"><span>A</span><span>l</span> <span>d</span><span>í</span><span>a</span></span></div></div>
 <header>
  <div class="brand"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="142" fill="#063d37"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg>Al día</div>
  <div class="today" id="today"></div>
@@ -2354,7 +2449,9 @@ const appInstall=(()=>{
  if(!intro)return;
  if(!root.classList.contains('ad-launch')){intro.remove();return}
  try{sessionStorage.setItem('v9:aldia-entrada','1')}catch{}
- const events=new AbortController(),readable=1950;
+ // Con movimiento reducido la marca está quieta: basta un momento para leerla.
+ const events=new AbortController(),t0=performance.now();
+ const readable=matchMedia('(prefers-reduced-motion: reduce)').matches?650:1300;
  let timer=0;
  const finish=()=>{
   clearTimeout(timer);
@@ -2365,10 +2462,10 @@ const appInstall=(()=>{
  const go=()=>{
   if(!intro.isConnected)return;
   const entrance=intro.querySelector('.adi-mark').getAnimations()[0];
-  const wait=Math.max(0,Math.round(readable-(entrance?.currentTime??readable)));
+  const wait=Math.max(0,Math.round(readable-(entrance?.currentTime??performance.now()-t0)));
   intro.style.setProperty('--adi-exit',wait+'ms');
   intro.classList.add('adi-go');
-  timer=setTimeout(finish,wait+900);
+  timer=setTimeout(finish,wait+700);
  };
  setTimeout(()=>requestAnimationFrame(go),0);
  const options={signal:events.signal,capture:true,passive:true};
@@ -3683,6 +3780,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListe
 // - Nunca se envían la agenda, las cuotas, el respaldo ni texto de dinero: eso se resuelve aquí.
 //   La conversación no se guarda; el historial enviado son los últimos 4 turnos de esta pestaña.
 // - El borrador no sale del teléfono: la nubecita reacciona a la escritura solo con un evento local.
+// - Fondo del chat (Claro por defecto, Oscuro o una foto de la galería): la foto se reduce aquí y se
+//   guarda solo en este teléfono (IndexedDB «v9-nubi»); nunca viaja al Worker.
 (()=>{
 if(typeof nubiApi!=='string'||!nubiApi||!document.querySelector('header #theme'))return;
 const q=s=>document.querySelector(s);
@@ -3692,7 +3791,8 @@ const privado=/(?:[0-9]{7,}|(?:\d[ ().-]*){12,}|@|https?:|(?:^|\s)(?:pin|cvv|cvc
 const AVISO='v9:nubi-aviso';
 let aceptoAhora=false;   // por si el navegador no deja guardar
 const aceptado=()=>{if(aceptoAhora)return true;try{return localStorage.getItem(AVISO)==='1'}catch{return false}};
-let sesion=null,historial=[],pendiente=null,uso=null,mirar=0,sonrisa=0,iniciando=null;
+let sesion=null,historial=[],pendiente=null,uso=null,mirar=0,iniciando=null;
+const quieto=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 const entrada=document.createElement('button');
 entrada.type='button';entrada.className='round nubi-entry';entrada.id='nubiOpen';
@@ -3703,22 +3803,41 @@ q('header').insertBefore(entrada,q('#theme'));
 const caja=document.createElement('dialog');
 caja.id='nubi';caja.className='nubi';caja.setAttribute('aria-labelledby','nbTitle');caja.dataset.estado='listo';
 caja.innerHTML=`<div class="nb-top">
- <button type="button" class="round nb-close" aria-label="Cerrar Nubi">✕</button>
- <div class="nb-avatar" role="img" aria-label="Nubi, la nubecita de Al día"><div class="nb-pose"><span class="nb-face"></span><span class="nb-smile"></span><span class="nb-star"></span></div></div>
+ <div class="nb-left"><button type="button" class="round nb-close" aria-label="Cerrar Nubi">✕</button>
+ <button type="button" class="round nb-gear" aria-label="Ajustes del chat" aria-expanded="false" aria-controls="nbAjustes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></div>
+ <div class="nb-who"><div class="nb-avatar" role="img" aria-label="Nubi, la nubecita de Al día"><div class="nb-pose"><span class="nb-face"></span><span class="nb-star"></span></div></div>
+ <h2 class="nb-title" id="nbTitle">Nubi <small id="nbEstado">Beta en la nube</small></h2></div>
  <div class="nb-usewrap"><button type="button" class="nb-use" aria-expanded="false" aria-controls="nbUso"><span>Uso de Nubi</span><span class="nb-meter tuyo" aria-hidden="true"><i></i></span><span class="nb-meter comun" aria-hidden="true"><i></i></span></button>
- <div class="nb-usepanel" id="nbUso" hidden></div></div>
+ <div class="nb-pop nb-usepanel" id="nbUso" hidden></div></div>
+ <div class="nb-pop nb-ajustes" id="nbAjustes" role="group" aria-labelledby="nbAjTit" hidden>
+  <h3 id="nbAjTit">Ajustes del chat</h3>
+  <fieldset><legend>Fondo</legend>
+   <label class="nb-opcion"><input type="radio" name="nbFondo" value="claro">Claro<span class="nb-muestra"></span></label>
+   <label class="nb-opcion"><input type="radio" name="nbFondo" value="oscuro">Oscuro<span class="nb-muestra oscuro"></span></label>
+   <label class="nb-opcion"><input type="radio" name="nbFondo" value="foto">Foto de galería<span class="nb-muestra foto"></span></label>
+  </fieldset>
+  <div class="nb-foto" hidden>
+   <div class="nb-miniatura" id="nbMini" role="img" aria-label="Vista previa del fondo" data-texto="Sin foto todavía"></div>
+   <div class="nb-foto-acts"><button type="button" class="secondary" data-foto="elegir">Elegir foto</button><button type="button" class="primary" data-foto="usar" hidden>Usar esta foto</button><button type="button" class="secondary" data-foto="cancelar" hidden>Cancelar</button><button type="button" class="secondary" data-foto="quitar" hidden>Quitar foto</button></div>
+   <input type="file" accept="image/*" id="nbArchivo" hidden tabindex="-1" aria-hidden="true">
+  </div>
+  <p class="nb-err" id="nbFotoErr" role="status"></p>
+  <p>La foto se reduce y se guarda solo en este teléfono, con un velo para que el texto se lea. No se envía a la nube.</p>
+ </div>
 </div>
-<h2 class="nb-title" id="nbTitle">Nubi <small id="nbEstado">Beta en la nube</small></h2>
 <div class="nb-body" id="nbLog" role="log" aria-live="polite" aria-relevant="additions"></div>
 <form class="nb-compose" id="nbForm" autocomplete="off">
+ <div class="nb-caja">
  <textarea id="nbInput" rows="1" maxlength="500" placeholder="Escribe a Nubi…" aria-label="Mensaje para Nubi" enterkeyhint="send"></textarea>
- <button type="submit" class="nb-send" id="nbSend" aria-label="Enviar">↑</button>
- <button type="button" class="nb-stop" id="nbStop" aria-label="Detener respuesta" hidden>■</button>
+ <button type="submit" class="nb-send" id="nbSend" aria-label="Enviar mensaje" aria-disabled="true"><svg class="nb-fugaz" viewBox="0 0 40 24" aria-hidden="true"><path class="nb-estela" d="M2 12.5h17M8 8h12M8 17h12"/><path class="nb-astro" d="M29 4l2 5.2 5.6.3-4.4 3.6 1.5 5.4-4.7-3.1-4.7 3.1 1.5-5.4-4.4-3.6 5.6-.3z"/></svg><span>Enviar</span></button>
+ <button type="button" class="nb-stop" id="nbStop" aria-label="Detener respuesta" hidden>Detener</button>
+ </div>
  <p class="nb-foot">Charla general en la nube · las cuentas se quedan en tu teléfono</p>
 </form>`;
 document.body.append(caja);
 const log=caja.querySelector('#nbLog'),input=caja.querySelector('#nbInput'),avatar=caja.querySelector('.nb-avatar');
 const botonUso=caja.querySelector('.nb-use'),panelUso=caja.querySelector('#nbUso');
+const botonAj=caja.querySelector('.nb-gear'),panelAj=caja.querySelector('#nbAjustes'),envio=caja.querySelector('#nbSend');
 
 // ── Presentación ────────────────────────────────────────────────────────────────────────
 function estado(e){
@@ -3728,9 +3847,15 @@ function estado(e){
  log.setAttribute('aria-busy',String(e==='esperando'));
 }
 function quieta(){
- avatar.classList.remove('mira','sonrie');clearTimeout(mirar);clearTimeout(sonrisa);
+ avatar.classList.remove('mira');clearTimeout(mirar);
 }
 function abajo(){log.scrollTop=log.scrollHeight}
+// Cambios de alto (teclado, caja de texto que crece): si se estaba al final, se sigue al final;
+// si la persona había subido a leer, no se la mueve.
+function alFinal(cambio){
+ const pegado=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+ cambio();if(pegado){abajo();requestAnimationFrame(abajo)}
+}
 function burbuja(texto,quien='nubi',extra=''){
  const b=document.createElement('div');
  b.className='nb-msg '+quien;
@@ -3821,7 +3946,6 @@ async function hablar(texto,reintento=true){
    burbuja(fin.answer,'nubi').dataset.modelo=fin.model;
    historial=[...historial,[texto,fin.answer]].slice(-4);
    uso=fin.uso||uso;pintarUso();
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches){avatar.classList.remove('sonrie');void avatar.offsetWidth;avatar.classList.add('sonrie');sonrisa=setTimeout(()=>avatar.classList.remove('sonrie'),1400)}
    return;
   }
   const d=(()=>{try{return JSON.parse(cuerpo)}catch{return {}}})();
@@ -3841,12 +3965,13 @@ async function hablar(texto,reintento=true){
  }catch(e){
   if(ctrl.signal.aborted&&ctrl.signal.reason!=='tiempo')burbuja('Detuviste la respuesta.','aviso');
   else burbuja('Sin conexión con Nubi. Revisa internet e inténtalo otra vez.','aviso');
- }finally{clearTimeout(tiempo);if(pendiente===ctrl)pendiente=null;estado('listo');if(!avatar.classList.contains('sonrie'))quieta()}
+ }finally{clearTimeout(tiempo);if(pendiente===ctrl)pendiente=null;estado('listo');quieta()}
  if(otra&&caja.open&&await iniciar())return hablar(texto,false);
 }
 async function enviar(texto){
  texto=texto.trim();
  if(!texto||pendiente)return;
+ log.querySelector('.nb-ideas')?.remove();
  burbuja(texto,'yo');
  if(finanzas.test(texto))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Usa estas opciones:');
  if(privado.test(texto))return burbuja('No envié ese mensaje: parece tener datos privados (números largos, correos, enlaces o claves).','aviso');
@@ -3863,29 +3988,142 @@ async function enviar(texto){
  hablar(texto);
 }
 
+// ── Fondo del chat (solo en este teléfono) ─────────────────────────────────────────────────
+const FONDO='v9:nubi-fondo',BD='v9-nubi',MAX=1080;
+const fotoBox=panelAj.querySelector('.nb-foto'),mini=panelAj.querySelector('#nbMini'),archivo=panelAj.querySelector('#nbArchivo'),fotoErr=panelAj.querySelector('#nbFotoErr');
+const radios=[...panelAj.querySelectorAll('input[name=nbFondo]')];
+let guardada=null,nueva=null,urlFondo='',urlMini='',cargada=false;
+const leerPref=()=>{try{const v=localStorage.getItem(FONDO);return v==='oscuro'||v==='foto'?v:'claro'}catch{return 'claro'}};
+const guardarPref=v=>{try{v==='claro'?localStorage.removeItem(FONDO):localStorage.setItem(FONDO,v)}catch{}};
+function almacen(modo,fn){
+ return new Promise((ok,mal)=>{
+  if(!window.indexedDB)return mal(Error('sin indexedDB'));
+  const r=indexedDB.open(BD,1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('fondo');
+  r.onerror=()=>mal(r.error);
+  r.onsuccess=()=>{const db=r.result,t=db.transaction('fondo',modo),pet=fn(t.objectStore('fondo'));
+   t.oncomplete=()=>{db.close();ok(pet?.result)};t.onerror=t.onabort=()=>{db.close();mal(t.error)}};
+ });
+}
+const fotoLeer=()=>almacen('readonly',a=>a.get('foto'));
+const fotoGuardar=b=>almacen('readwrite',a=>a.put(b,'foto'));
+const fotoBorrar=()=>almacen('readwrite',a=>a.delete('foto'));
+// Reduce la foto en el teléfono: lado mayor de 1080 px, WebP (o JPEG) liviano y sin metadatos.
+async function optimizar(f){
+ if(!f||!/^image\//.test(f.type))throw Error('tipo');
+ const bmp=await createImageBitmap(f);
+ const k=Math.min(1,MAX/Math.max(bmp.width,bmp.height)),w=Math.max(1,Math.round(bmp.width*k)),h=Math.max(1,Math.round(bmp.height*k));
+ const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);bmp.close?.();
+ const blob=t=>new Promise(r=>c.toBlob(r,t,.74));
+ let b=await blob('image/webp');if(!b||b.type!=='image/webp')b=await blob('image/jpeg');
+ if(!b)throw Error('canvas');return b;
+}
+function ponerFondo(v){
+ caja.dataset.fondo=v==='foto'&&guardada?'foto':v==='foto'?'claro':v;
+ if(urlFondo)URL.revokeObjectURL(urlFondo);urlFondo='';
+ if(caja.dataset.fondo==='foto'){urlFondo=URL.createObjectURL(guardada);caja.style.setProperty('--nb-foto','url("'+urlFondo+'")')}
+ else caja.style.removeProperty('--nb-foto');
+}
+function pintarAjustes(){
+ const pref=leerPref(),elegida=radios.find(r=>r.checked)?.value||pref;
+ radios.forEach(r=>r.checked=r.value===elegida);
+ fotoBox.hidden=elegida!=='foto';
+ const ver=nueva||guardada;
+ if(urlMini)URL.revokeObjectURL(urlMini);urlMini=ver?URL.createObjectURL(ver):'';
+ mini.style.setProperty('--nb-mini',urlMini?'url("'+urlMini+'")':'none');
+ mini.dataset.texto=nueva?'Vista previa':guardada?'Tu foto actual':'Sin foto todavía';mini.setAttribute('aria-label','Fondo del chat: '+mini.dataset.texto.toLowerCase());
+ const [elegir,usar,cancelar,quitar]=fotoBox.querySelectorAll('[data-foto]');
+ elegir.textContent=ver?'Cambiar foto':'Elegir foto';
+ usar.hidden=cancelar.hidden=!nueva;quitar.hidden=!guardada||!!nueva;
+}
+async function cargarFondo(){
+ if(cargada)return;cargada=true;
+ if(leerPref()==='foto'){try{guardada=await fotoLeer()||null}catch{guardada=null}}
+ ponerFondo(leerPref());
+}
+function verAjustes(abrir){
+ const a=abrir??panelAj.hidden;
+ if(a){verUso(false);radios.forEach(r=>r.checked=false);nueva=null;fotoErr.textContent='';pintarAjustes()}
+ panelAj.hidden=!a;botonAj.setAttribute('aria-expanded',String(a));
+ if(a)(radios.find(r=>r.checked)||radios[0]).focus();
+}
+radios.forEach(r=>r.addEventListener('change',async()=>{
+ fotoErr.textContent='';nueva=null;
+ if(r.value==='foto'){
+  if(!guardada){try{guardada=await fotoLeer()||null}catch{}}
+  if(guardada){guardarPref('foto');ponerFondo('foto')}
+ }else{guardarPref(r.value);ponerFondo(r.value)}
+ pintarAjustes();
+}));
+fotoBox.addEventListener('click',async e=>{
+ const b=e.target.closest('[data-foto]');if(!b)return;
+ const que=b.dataset.foto;fotoErr.textContent='';
+ if(que==='elegir')return archivo.click();
+ if(que==='cancelar'){nueva=null;pintarAjustes();return b.closest('.nb-foto').querySelector('[data-foto=elegir]').focus()}
+ if(que==='usar'&&nueva){
+  try{await fotoGuardar(nueva)}catch{fotoErr.textContent='No pude guardar la foto en este teléfono. La usaré solo mientras el chat esté abierto.'}
+  guardada=nueva;nueva=null;guardarPref('foto');ponerFondo('foto');pintarAjustes();
+  return fotoBox.querySelector('[data-foto=elegir]').focus();
+ }
+ if(que==='quitar'){
+  try{await fotoBorrar()}catch{}
+  guardada=null;guardarPref('claro');ponerFondo('claro');radios.forEach(r=>r.checked=r.value==='claro');pintarAjustes();
+  radios[0].focus();
+ }
+});
+archivo.addEventListener('change',async()=>{
+ const f=archivo.files?.[0];archivo.value='';if(!f)return;
+ try{nueva=await optimizar(f);pintarAjustes();fotoBox.querySelector('[data-foto=usar]').focus()}
+ catch{nueva=null;fotoErr.textContent='No pude abrir esa imagen. Prueba con otra foto (JPG, PNG o WebP).';pintarAjustes()}
+});
+ponerFondo(leerPref()==='foto'?'claro':leerPref());
+
 // ── Eventos ─────────────────────────────────────────────────────────────────────────────
 function ajustar(){
  const v=visualViewport;if(!v||!caja.open)return;
- caja.style.setProperty('--nb-h',v.height+'px');caja.style.setProperty('--nb-top',v.offsetTop+'px');abajo();
+ alFinal(()=>{caja.style.setProperty('--nb-h',v.height+'px');caja.style.setProperty('--nb-top',v.offsetTop+'px')});
 }
+const IDEAS=['Cuéntame un dato curioso','Ayúdame a escribir un mensaje amable','Dame una idea para cenar hoy'];
 entrada.onclick=()=>{
- caja.showModal();document.documentElement.classList.add('nb-open');ajustar();pintarUso();
- if(!log.children.length)burbuja('¡Hola! Soy Nubi. Puedo conversar contigo de lo que quieras. Las cuentas de dinero las hago aquí, sin enviarlas.');
+ caja.showModal();document.documentElement.classList.add('nb-open');ajustar();pintarUso();cargarFondo();
+ if(!log.children.length){
+  burbuja('¡Hola! Soy Nubi. Puedo conversar contigo de lo que quieras. Las cuentas de dinero las hago aquí, sin enviarlas.');
+  const ideas=document.createElement('div');ideas.className='nb-ideas';ideas.setAttribute('aria-label','Ideas para empezar');
+  ideas.innerHTML=IDEAS.map(t=>'<button type="button">'+esc(t)+'</button>').join('');
+  ideas.onclick=e=>{const b=e.target.closest('button');if(b)enviar(b.textContent)};
+  log.append(ideas);
+ }
  // El aviso aparece solo la primera vez; después, la sesión anónima se pide al abrir.
  if(!aceptado())puerta();else if(sesion)consultarUso();else iniciar();
 };
 caja.querySelector('.nb-close').onclick=()=>caja.close();
-caja.addEventListener('cancel',e=>{if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}});
-caja.addEventListener('close',()=>{pendiente?.abort();quieta();estado('listo');verUso(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
+caja.addEventListener('cancel',e=>{
+ if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}
+ else if(!panelAj.hidden){e.preventDefault();verAjustes(false);botonAj.focus()}
+});
+caja.addEventListener('close',()=>{pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);nueva=null;document.documentElement.classList.remove('nb-open');entrada.focus()});
 // Los botones de la app (plan, añadir cuota) cierran Nubi y siguen al manejador general.
 caja.addEventListener('click',e=>{
  if(e.target.closest('[data-act]'))caja.close();
  if(!e.target.closest('.nb-usewrap'))verUso(false);
+ if(!e.target.closest('.nb-ajustes,.nb-gear'))verAjustes(false);
 });
-botonUso.onclick=()=>{verUso();if(!panelUso.hidden&&sesion)consultarUso()};
+botonUso.onclick=()=>{verAjustes(false);verUso();if(!panelUso.hidden&&sesion)consultarUso()};
+botonAj.onclick=()=>verAjustes();
 caja.querySelector('#nbStop').onclick=()=>pendiente?.abort();
-caja.querySelector('#nbForm').onsubmit=e=>{e.preventDefault();const t=input.value;input.value='';crecer();enviar(t)};
-function crecer(){input.style.height='';input.style.height=Math.min(input.scrollHeight,120)+'px'}
+// «Enviar»: estrellita fugaz con estela y un toque háptico corto donde el teléfono lo permite.
+caja.querySelector('#nbForm').onsubmit=e=>{
+ e.preventDefault();const t=input.value;if(!t.trim()||pendiente)return input.focus();
+ input.value='';crecer();
+ try{navigator.vibrate?.(12)}catch{}
+ if(!quieto()){envio.classList.remove('vuela');void envio.offsetWidth;envio.classList.add('vuela')}
+ enviar(t);
+};
+envio.addEventListener('animationend',()=>envio.classList.remove('vuela'));
+function crecer(){
+ alFinal(()=>{input.style.height='';input.style.height=Math.min(input.scrollHeight,120)+'px'});
+ envio.setAttribute('aria-disabled',String(!input.value.trim()));
+}
 input.addEventListener('input',()=>{
  crecer();
  // Solo un gesto local: el texto no se envía hasta pulsar Enviar.
