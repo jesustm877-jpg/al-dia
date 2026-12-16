@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data:;connect-src 'none';form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-3">
+<meta name="al-dia-shell" content="v9-astra-4">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -108,6 +108,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script>
 // v9: white unless the person chose dark by hand in this version. Older theme keys
 // (v7:aldia-tema, aldia-tema) and the OS theme are ignored on purpose and left untouched.
+// Entrada de marca: solo al abrir de verdad la app instalada. Se decide antes del primer
+// pintado para que la web nunca muestre un logo estático ni un salto.
+try {
+ const nav=performance.getEntriesByType('navigation')[0];
+ const app=navigator.standalone===true||['standalone','fullscreen','minimal-ui'].some(m=>matchMedia('(display-mode: '+m+')').matches);
+ if(app&&!document.hidden&&matchMedia('(prefers-reduced-motion: no-preference)').matches&&
+    (!nav||nav.type==='navigate')&&!sessionStorage.getItem('v9:aldia-entrada'))
+  document.documentElement.classList.add('ad-launch');
+} catch {}
 try {
  if(localStorage.getItem('v9:aldia-tema')==='dark'){
   document.documentElement.dataset.theme='dark';
@@ -953,37 +962,56 @@ button:active:not(:disabled){transition-duration:.08s}
 @media(max-width:340px){.welcome .intro>.link[data-act=demo]{margin-left:0;display:flex;margin-inline:auto}}
 @media(min-width:860px){.welcome .intro>.link[data-act=demo]{margin-left:0;margin-top:0}}
 
-/* One opening per document. The dashboard is active throughout. */
-#brandIntro{display:none;pointer-events:none;user-select:none}
-@media(prefers-reduced-motion:no-preference){
- #brandIntro{
-  --logo:clamp(76px,20vmin,102px);
-  position:fixed;inset:0;z-index:12;display:grid;place-items:center;
-  background:var(--bg);color:var(--ink);
-  animation:adIntroExit 1.3s ease-in-out both;
- }
- #brandIntro>*{grid-area:1/1;pointer-events:none}
- #brandIntro svg{
-  width:var(--logo);height:var(--logo);
-  filter:drop-shadow(0 10px 16px #063d371f);
-  animation:adIntroMark 1.3s cubic-bezier(.2,.72,.23,1) both;
- }
- #brandIntro span{
-  font-size:clamp(2rem,8vmin,2.6rem);font-weight:700;letter-spacing:-.06em;line-height:1.12;
-  margin-top:calc(var(--logo) + 6px);
-  animation:adIntroName .4s .39s cubic-bezier(.17,.72,.21,1) both;
- }
- @keyframes adIntroMark{
-  0%{opacity:0;transform:translateY(12px) scale(.89)}
-  20%{opacity:1;transform:translateY(0) scale(1)}
-  53%,100%{opacity:1;transform:translateY(-30px) scale(1)}
- }
- @keyframes adIntroName{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
- @keyframes adIntroExit{0%,76%{opacity:1}100%{opacity:0;visibility:hidden}}
+/* Entrada de marca de la app instalada (≈2,35 s). El marcado está en el HTML y el estado
+   inicial se fija antes del primer pintado: hasta que el arranque termina solo se ve el fondo
+   de arranque (#fff o #000), sin logo estático. Después la animación corre sin bloqueos.
+   Solo transform y opacity, sin rebotes ni sobremarcha. La capa no recibe toques ni foco. */
+#brandIntro{display:none}
+html.ad-launch #brandIntro{
+ --adi-shift:0px;
+ position:fixed;inset:0;z-index:40;display:grid;place-items:center;
+ background:var(--bg);color:var(--ink);pointer-events:none;user-select:none;
+ /* Salida y, por si algo fallara, un retiro automático que no depende del JavaScript. */
+ animation:adiExit .45s 1.9s cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 6s forwards;
+ animation-play-state:paused,running;
 }
+html.ad-launch #brandIntro *{pointer-events:none}
+html.ad-launch .adi-lockup{
+ display:flex;align-items:center;gap:.33em;
+ font-size:clamp(2.2rem,11vw,2.85rem);font-weight:700;letter-spacing:-.055em;line-height:1.1;white-space:nowrap;
+}
+html.ad-launch .adi-mark{
+ width:1.54em;height:1.54em;flex:none;border-radius:.46em;
+ position:relative;z-index:1;will-change:transform,opacity;animation:adiMark .95s both;animation-play-state:paused;
+}
+[data-theme=dark] .adi-mark{outline:1px solid #4c8675}
+html.ad-launch .adi-name>span{
+ display:inline-block;will-change:transform,opacity;
+ animation:adiLetter .42s cubic-bezier(.2,.75,.25,1) both;animation-play-state:paused;
+}
+html.ad-launch .adi-name>span:nth-child(1){animation-delay:.78s}
+html.ad-launch .adi-name>span:nth-child(2){animation-delay:.835s}
+html.ad-launch .adi-name>span:nth-child(3){animation-delay:.91s}
+html.ad-launch .adi-name>span:nth-child(4){animation-delay:.965s}
+html.ad-launch .adi-name>span:nth-child(5){animation-delay:1.02s}
+html.ad-launch #brandIntro.adi-go{animation-play-state:running,running}
+#brandIntro.adi-go .adi-mark,#brandIntro.adi-go .adi-name>span{animation-play-state:running}
+/* El símbolo aparece pequeño en el centro, crece hasta su tamaño y se desliza a su sitio;
+   las letras salen de detrás de él cuando ya casi llegó. */
+@keyframes adiMark{
+ 0%{opacity:.002;transform:translateX(var(--adi-shift)) translateY(.3em) scale(.42);animation-timing-function:cubic-bezier(.2,.7,.25,1)}
+ 25%{opacity:1}
+ 45%{opacity:1;transform:translateX(var(--adi-shift)) translateY(0) scale(1);animation-timing-function:cubic-bezier(.45,0,.2,1)}
+ 100%{opacity:1;transform:none}
+}
+@keyframes adiLetter{from{opacity:.002;transform:translateY(.3em)}to{opacity:1;transform:none}}
+@keyframes adiExit{from{opacity:1}to{opacity:0;visibility:hidden}}
+@keyframes adiSafe{to{visibility:hidden;opacity:0}}
+@media(prefers-reduced-motion:reduce){#brandIntro{display:none!important}}
 </style>
 </head>
 <body>
+<div id="brandIntro" aria-hidden="true" inert><div class="adi-lockup"><svg class="adi-mark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="142" fill="#063d37"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg><span class="adi-name"><span>A</span><span>l</span> <span>d</span><span>í</span><span>a</span></span></div></div>
 <header>
  <div class="brand"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="142" fill="#063d37"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg>Al día</div>
  <div class="today" id="today"></div>
@@ -2249,32 +2277,47 @@ const appInstall=(()=>{
  return {sync,open};
 })();
 
-// This runs once per document, outside the dashboard's render/refresh cycle.
+// Entrada de marca: una vez por arranque de la app instalada (ver la puerta en el <head>).
+// Empieza cuando termina el arranque del tablero y ya hubo un pintado, para que el hilo
+// principal no congele ni acelere sus primeros fotogramas. Cualquier toque, tecla o paso a segundo plano la retira.
 (function introduceBrand(){
- if(document.hidden||!matchMedia('(prefers-reduced-motion: no-preference)').matches)return;
- const brand=$('header .brand'),logo=brand?.querySelector('svg');
- if(!logo)return;
- const intro=document.createElement('div'),name=document.createElement('span');
- intro.id='brandIntro';
- intro.setAttribute('aria-hidden','true');
- intro.inert=true;
- name.textContent=brand.textContent.trim();
- intro.append(logo.cloneNode(true),name);
- document.body.append(intro);
+ const root=document.documentElement,intro=document.getElementById('brandIntro');
+ if(!intro)return;
+ if(!root.classList.contains('ad-launch')){intro.remove();return}
+ try{sessionStorage.setItem('v9:aldia-entrada','1')}catch{}
  const events=new AbortController();
+ let timer=0;
  const finish=()=>{
-  clearTimeout(deadline);
+  clearTimeout(timer);
   events.abort();
   intro.remove();
+  root.classList.remove('ad-launch');
  };
- const deadline=setTimeout(finish,1550);
+ const go=()=>{
+  if(!intro.isConnected)return;
+  const lockup=intro.querySelector('.adi-lockup'),name=intro.querySelector('.adi-name');
+  const gap=parseFloat(getComputedStyle(lockup).columnGap)||0;
+  // El símbolo nace centrado en la pantalla y se desplaza hasta quedar junto al nombre.
+  intro.style.setProperty('--adi-shift',((name.getBoundingClientRect().width+gap)/2).toFixed(1)+'px');
+  // La clase va en la capa, no en <html>, para no recalcular toda la página al arrancar.
+  intro.classList.add('adi-go');
+  timer=setTimeout(finish,2800);
+ };
+ // Espera al primer pintado real: antes de eso el navegador puede correr fotogramas que nadie
+ // ve y la entrada aparecería ya avanzada. Si el navegador no informa pintados, sigue igual.
+ const painted=new Promise(ok=>{
+  setTimeout(ok,2500);
+  try{
+   if(performance.getEntriesByType('paint').length)return ok();
+   const seen=new PerformanceObserver(()=>{seen.disconnect();ok()});
+   seen.observe({type:'paint',buffered:true});
+  }catch{ok()}
+ });
+ setTimeout(()=>painted.then(()=>requestAnimationFrame(()=>requestAnimationFrame(go))),0);
  const options={signal:events.signal,capture:true,passive:true};
- for(const type of ['pointerdown','keydown','wheel','focusin','pagehide','visibilitychange']){
-  window.addEventListener(type,finish,options);
- }
- for(const type of ['animationend','animationcancel']){
-  intro.addEventListener(type,e=>{if(e.target===intro)finish()},options);
- }
+ for(const type of ['pointerdown','keydown','wheel','focusin','pagehide'])window.addEventListener(type,finish,options);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},options);
+ intro.addEventListener('animationend',e=>{if(e.target===intro&&e.animationName==='adiExit')finish()},options);
 })();
 
 // Draft metadata is displayed, not persisted. Undo preserves all financial fields.
