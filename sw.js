@@ -1,5 +1,5 @@
 'use strict';
-const REV='v9-astra-4';
+const REV='v9-astra-5';
 const PREFIX='al-dia-astra-'+self.registration.scope+'-';
 const CACHE=PREFIX+REV;
 const ROOT=new URL(self.registration.scope);
@@ -38,7 +38,9 @@ self.addEventListener('fetch',event=>{
   if(!(req.mode==='navigate' && isStart) && !asset)return;
   event.respondWith((async()=>{
     try{
-      return await fetch(req);
+      // La portada se revalida siempre con el servidor: si no, el navegador reutiliza hasta
+      // 10 minutos la revisión anterior que GitHub Pages deja en su caché HTTP.
+      return await fetch(req,asset?undefined:{cache:'no-cache'});
     }catch {
       const saved=await (await caches.open(CACHE)).match(asset?url.href:SHELL);
       return saved || new Response('Abre Al día con conexión una vez para usarlo después sin internet.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}});
