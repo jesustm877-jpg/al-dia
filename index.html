@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-11">
+<meta name="al-dia-shell" content="v9-astra-12">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -1201,6 +1201,156 @@ dialog.nubi::backdrop{background:#0b1e1a80}
 @keyframes nbEstela{0%{transform:none;opacity:.6}35%{transform:scaleX(1.6);opacity:.95}36%,55%{opacity:0;transform:scaleX(.2)}100%{opacity:.6;transform:none}}
 .nb-foot{margin:5px 0 0;text-align:center;font-size:11.5px;color:var(--quiet)}
 @media(max-width:374px){.nb-left{gap:4px}.nb-top .round{width:40px;height:40px}.nb-use{padding:6px 8px}.nb-meter{width:60px}.nb-send{padding:0 12px 0 8px}.nb-fugaz{width:28px}}
+
+/* Variante local. Los controles, los límites y la configuración de fondos son los de la v11. */
+dialog.nubi{
+ --bg:#f6f9f8;--quiet:#526963;--ink:#102e2a;--line:#dfebe6;--line2:#ccded7;--nb-yo:#075548;--nb-borde:#dfeae6;--nb-anillo:#16836a;--button:#075548;--on-button:#fff;
+ --nb-faint:#f0f7f4;--nb-sombra:0 3px 8px -4px #123a3220;--nb-sheet:#fff;
+}
+dialog.nubi[data-fondo=oscuro]{--nb-faint:#202020;--nb-sheet:#141414;--nb-anillo:#baefcc;--nb-borde:#272727}
+dialog.nubi[data-fondo=foto]{--ink:#112f2a;--quiet:#455e57;--nb-yo:#075548;--button:#075548;--nb-sheet:#fffffff5}
+.nb-top {border:0;padding:calc(9px + env(safe-area-inset-top)) 14px 9px;box-shadow:0 1px 0 #0a42350d}
+.nb-top .round{background:transparent;border-color:transparent;width:38px;height:42px;color:var(--quiet)}
+.nb-top .round:hover{background:var(--soft)}
+.nb-left{gap:1px}
+.nb-use{background:var(--nb-faint);border:0;padding:8px 11px;gap:4px;min-height:40px;border-radius:13px;font-size:11.5px;font-weight:700}
+.nb-meter{width:68px;height:4px;background:var(--line2)}
+.nb-meter.comun{height:2px;margin-top:0}
+.nb-who{display:flex;gap:6px}
+.nb-title{font-size:18px;line-height:1.14;text-align:left;letter-spacing:-.03em}
+.nb-title small{display:block;margin-top:3px;font-size:10.8px;line-height:1.13;letter-spacing:0}
+.nb-avatar{width:45px;animation:none!important;flex:none}
+.nubi:has(.nb-welcome) .nb-avatar{display:none}
+.nubi:has(.nb-welcome) .nb-title{text-align:center}
+.nb-body{padding:16px 16px 14px;gap:12px;scrollbar-width:thin;overflow-anchor:none;min-height:0}
+.nb-body>*{flex-shrink:0}
+.nb-body:has(.nb-welcome){padding-top:5px;padding-bottom:8px;gap:13px}
+.nb-welcome{margin-block:auto;align-self:stretch}
+.nb-intro{text-align:center;padding:0 0 16px}
+.nb-glow{position:relative;isolation:isolate;display:grid;place-items:center;width:100%;height:100px;margin:auto;pointer-events:none}
+.nb-glow:before{content:"";position:absolute;z-index:-1;inset:-16px -4px -10px;background:radial-gradient(ellipse closest-side,#b5f2d7aa,#d0f7e646 68%,transparent)}
+.nb-glow img{width:auto;height:105px;object-fit:contain;filter:drop-shadow(0 9px 8px #406f5126)}
+.nb-glow:after{content:"";width:5px;height:5px;border-radius:50%;position:absolute;left:50%;top:50%;background:transparent;box-shadow:-69px -21px 0 .5px #85c79f,72px 9px 0 1px #a5dbb6,-84px 7px 0 -1px #6bae8f,87px -12px 0 -1px #7fc7af}
+.nb-intro h3{font-size:27px;font-weight:700;letter-spacing:-.045em;line-height:1.13;margin:1px 0 5px}
+.nb-intro h3 span{color:var(--accent)}
+.nb-intro p{font-size:15px;line-height:1.35;color:var(--quiet);margin:0}
+.nb-ideas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}
+.nb-ideas button{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:0;min-width:0;text-align:left;padding:11px 14px 12px;border-radius:19px;box-shadow:0 2px 6px -3px #173d2d12;border:1px solid var(--line);background:var(--nb-sheet);color:var(--ink);font:inherit;line-height:1.2}
+.nb-ideas strong{font-size:15.5px;font-weight:700;letter-spacing:-.027em;margin-top:11px}
+.nb-ideas small{font-size:12.75px;color:var(--quiet);margin-top:4px;line-height:1.25}
+.nb-symbol{display:grid;flex:none;width:36px;height:36px;place-items:center;border-radius:12px;color:#09614d;background:#d6f4e5}
+[data-nb=semana] .nb-symbol,[data-nb-icon=semana]{background:#eee8fe;color:#644ab1}
+[data-nb=cuentas] .nb-symbol,[data-nb-icon=cuentas]{background:#e4efff;color:#325991}
+[data-nb=plan] .nb-symbol,[data-nb-icon=plan]{background:#fff0db;color:#935524}
+.nb-dir{position:absolute;right:14px;top:16px;color:var(--quiet);opacity:.72}
+.nubi[data-fondo=oscuro] .nb-glow:before{opacity:.25}
+.nubi[data-fondo=oscuro] .nb-ideas button{border-color:#303030}
+.nubi[data-fondo=foto] .nb-intro{isolation:isolate;position:relative;padding-bottom:12px}
+.nubi[data-fondo=foto] .nb-intro:before{content:"";position:absolute;z-index:-1;inset:-27px -10px 0;background:radial-gradient(ellipse closest-side at center 51%,#fff 0%,#fffc 67%,transparent);pointer-events:none}
+.nubi[data-fondo=foto] .nb-intro h3,.nubi[data-fondo=foto] .nb-intro p{background:#fffffff2;margin:0 auto;width:fit-content;max-width:100%;padding:4px 13px;border-radius:18px}
+.nubi[data-fondo=foto] .nb-intro p{margin-top:3px}
+.nb-gate{padding:12px 15px;gap:7px;font-size:13px;line-height:1.32;border-radius:18px;background:var(--nb-sheet);border-color:var(--line)}
+.nb-gate h3{display:flex;align-items:center;gap:7px;font-size:14px;letter-spacing:-.01em}
+.nb-gate h3:before{content:"";width:13px;height:16px;display:inline-block;background:var(--accent);clip-path:polygon(50% 0,100% 19%,96% 64%,78% 84%,50% 100%,22% 84%,4% 64%,0 19%)}
+.nb-gate ul{font-size:inherit;line-height:inherit;gap:5px;padding-left:15px}
+.nb-gate li::marker{color:var(--accent)}
+.nb-gate .primary{min-height:39px;border-radius:13px;padding:9px;font-size:14px}
+.nb-msg{align-self:flex-start;max-width:90%;line-height:1.46;font-size:15.5px;letter-spacing:-.006em;padding:12px 15px;border-radius:7px 21px 21px;white-space:pre-wrap}
+.nb-msg.yo{border-radius:21px 7px 21px 21px;max-width:84%}
+.nb-msg.nb-fin,.nb-msg.nubi{color:#112d28;background:#fff}
+.nb-acts{gap:6px;margin-top:11px}
+.nb-acts button{font-size:13.5px;font-weight:700;min-height:40px;border-radius:14px;line-height:1.25;padding:8px 12px;background:#f0f7f4;color:#15584a;border:1px solid #d5e6df}
+.nb-acts button[data-nb=salir],.nb-acts[data-nbfix] button:last-child{background:transparent;color:#51645f;border-color:#d9e4e1}
+.nb-msg.nb-report{width:100%;max-width:100%;padding:17px 17px 14px;white-space:normal;line-height:1.35;border-radius:8px 22px 22px}
+.nb-report-head{display:flex;align-items:center;gap:11px}
+.nb-report-head h3{margin:0;font-size:18px;letter-spacing:-.032em;line-height:1.2;color:#112d28}
+.nb-report small{display:block;font-size:13px;line-height:1.3;margin-top:3px;color:#536c66}
+.nb-report h4,.nb-report h5{margin:0;font-size:13.5px;letter-spacing:-.01em;display:flex;gap:6px;align-items:center;line-height:1.25;color:#1e5244}
+.nb-report h4{font-size:15px;text-transform:capitalize}
+.nb-report h4 span{font-size:10.5px;letter-spacing:.04em;border-radius:6px;background:#edf3f0;color:#4a635a;padding:3px 5px}
+.nb-report h5{margin-top:14px}
+.nb-cur,.nb-late{margin-top:14px;padding-top:14px;border-top:1px solid #e3ebe7}
+.nb-item,.nb-amount{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:14.5px;line-height:1.3;margin-top:11px;font-variant-numeric:tabular-nums}
+.nb-report b{font-weight:700}
+.nb-item>div:last-child,.nb-amount>b{text-align:right;min-width:76px;max-width:54%;overflow-wrap:anywhere}
+.nb-item>div:first-child{min-width:0}
+.nb-item strong{font-weight:700}
+.nb-amount{color:#3b5b51;margin-top:8px}
+.nb-sum{background:#edf8f2;color:#084e40;padding:9px 11px;border-radius:12px;margin-top:11px;align-items:center;font-size:13.5px}
+.nb-sum b{font-size:16px;letter-spacing:-.025em}
+.nb-report p{font-size:13.5px;line-height:1.43;margin:10px 0 0;color:#536861}
+.nb-report .nb-alert,.nb-late,.nb-late .nb-amount{color:#9c3924}
+.nb-report .nb-disclaimer{padding-top:11px;border-top:1px solid #dce6e1;font-size:12.5px}
+.nb-report .nb-acts{margin-top:16px}
+.nb-report .nb-acts button:first-child{background:#075548;color:white;border-color:transparent}
+.nb-compose{padding:9px 14px calc(9px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.nb-caja{padding:5px 5px 5px 6px;border-radius:28px;border:1px solid var(--line2);box-shadow:0 3px 10px -8px #214f4522;gap:4px}
+.nb-compose textarea{padding:11px 10px;line-height:1.35}
+.nb-compose textarea::placeholder{color:var(--quiet);opacity:.9}
+.nb-foot{font-size:11.6px;letter-spacing:-.005em;line-height:1.28;margin-top:7px}
+.nb-send{padding:0 15px 0 10px;font-size:14px;gap:4px}
+.nb-stop{font-size:14px}
+.nb-fugaz{width:32px}
+.nb-send[aria-disabled=true]{opacity:1}
+.nb-send[aria-disabled=true] .nb-astro{fill:#ddff93}
+dialog.nubi[data-fondo=oscuro] .nb-acts[data-nbfix] button:first-child:not(:only-child){color:#fff;background:#075548}
+@media(hover:hover){.nb-ideas button:hover{border-color:#74b3a0;box-shadow:0 5px 18px -10px #07473540}.nb-acts button:hover{border-color:#74b3a0}}
+@media(prefers-reduced-motion:no-preference){
+ .nb-ideas button,.nb-acts button,.nb-top button,.nb-send{transition:background .16s,border-color .16s,box-shadow .16s,transform .14s var(--curve)}
+ .nb-ideas button:active,.nb-acts button:active,.nb-top button:active{transform:scale(.975)}
+}
+@media(prefers-reduced-motion:reduce){dialog.nubi *,dialog.nubi *:before,dialog.nubi *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}.nb-send:active{transform:none}}
+@media(max-width:379px){
+ .nb-body{padding-inline:13px}.nb-top{padding-inline:9px}.nb-who{gap:3px}.nb-avatar{width:38px}.nb-title{font-size:17px}
+ .nb-ideas{gap:9px}.nb-ideas button{padding:12px}.nb-ideas strong{font-size:15px}.nb-ideas small{font-size:12.25px}
+ .nb-compose{padding-inline:11px}.nb-msg.nb-report{padding:15px}.nb-send{padding:0 12px 0 8px}
+}
+@media(max-height:790px),(min-width:700px) and (max-height:890px){
+ .nb-body:has(.nb-welcome){gap:12px;padding-top:3px}
+ .nb-intro{padding-bottom:14px}.nb-glow{height:87px}.nb-glow img{height:92px}
+ .nb-intro h3{font-size:24px}.nb-intro p{font-size:14px}
+ .nb-ideas button{padding-block:10px 11px}.nb-ideas strong{margin-top:8px}.nb-symbol{width:32px;height:32px}
+ .nb-gate{font-size:12.6px;padding:11px 13px;gap:6px}.nb-gate ul{gap:4px}
+}
+@media(max-height:660px){
+ .nb-body:has(.nb-welcome){gap:9px}.nb-intro h3{font-size:22px}.nb-intro p{font-size:13px}
+ .nb-intro{padding-bottom:10px}.nb-glow{height:68px}.nb-glow img{height:76px}
+ .nb-ideas button{padding-block:9px}.nb-ideas strong{margin-top:6px}
+ .nb-compose{padding-block:6px calc(5px + env(safe-area-inset-bottom))}
+ .nb-top{padding-block:calc(4px + env(safe-area-inset-top)) 4px}
+}
+@media(max-height:480px){.nb-foot{display:none}.nb-compose textarea{max-height:74px}.nb-body{padding-block:10px}.nb-top .round{height:36px}.nb-avatar{width:36px}}
+@media(min-width:700px){.nb-body{padding-inline:24px}.nb-ideas button{padding-inline:18px}.nb-ideas small{font-size:13.5px}.nb-msg.nb-report{max-width:94%}.nb-compose{padding-inline:20px}.nb-body:has(.nb-welcome){padding-inline:30px}}
+.nb-diffs{display:grid;gap:8px;margin:12px 0 0}.nb-diffs>div{padding:10px 0;border-top:1px solid #dce7e0;line-height:1.45}.nb-diffs small{display:block;font-size:12px;font-weight:700;color:#58625d}.nb-diffs small+small{margin-top:6px;color:#07584a}.nb-diffs b{color:#084c3e}.nb-acts[data-nbfix] button:first-child:not(:only-child){background:var(--button);color:var(--on-button)}
+.nb-gate+.nb-msg.yo{margin-top:17px}
+.nb-report .nb-item{margin-top:12px}
+.nb-report .nb-sum{padding-block:10px}
+@media(max-height:757px) and (max-width:420px){
+ .nb-body:has(.nb-welcome){padding-top:1px;gap:10px}
+ .nb-ideas button{padding-block:9px}.nb-ideas strong{margin-top:6px}
+ .nb-glow{height:73px}.nb-glow img{height:82px}
+ .nb-intro{padding-bottom:11px}.nb-gate{padding:10px 12px;gap:5px}
+}
+
+@media(max-width:379px){
+ .nb-foot{letter-spacing:-.02em;font-size:11.1px}
+ .nb-body:has(.nb-welcome){padding-bottom:6px}
+ .nb-gate .primary{padding-block:8px}
+}
+@media(min-width:700px){
+ .nb-intro{padding-bottom:12px}.nb-ideas strong{margin-top:8px}
+}
+.nubi[data-fondo=oscuro] .nb-msg.nubi{background:#181c1b;border-color:#2b3431;color:#f2f9f6}
+.nubi[data-fondo=oscuro] :is(.nb-report h3,.nb-report h4,.nb-report h5,.nb-diffs b){color:#c6f0db}
+.nubi[data-fondo=oscuro] :is(.nb-report small,.nb-report p,.nb-amount,.nb-diffs small){color:#bacdc4}
+.nubi[data-fondo=oscuro] :is(.nb-cur,.nb-late,.nb-diffs>div,.nb-disclaimer){border-color:#37413c}
+.nubi[data-fondo=oscuro] :is(.nb-report h4 span,.nb-sum){background:#243d34;color:#bff3d6}
+.nubi[data-fondo=oscuro] .nb-report :is(.nb-alert,.nb-late .nb-amount){color:#ffb199}
+.nubi[data-fondo=oscuro] .nb-msg .nb-acts button{background:#252e29;border-color:#3a4842;color:#daf2e5}
+.nubi[data-fondo=oscuro] .nb-msg .nb-acts[data-nbfix] button:first-child:not(:only-child),
+.nubi[data-fondo=oscuro] .nb-report .nb-acts button:first-child{color:#102d27;background:#aeebcc}
+.nb-msg:has(.nb-diffs){width:100%;max-width:100%;font-weight:650}
+.nb-diffs{font-weight:400}
 </style>
 </head>
 <body>
@@ -2810,6 +2960,7 @@ function reviewRows(rows,story,month,engine=''){
  rows.forEach((r,i)=>{for(const k of ['name','service'])suggestInput(form,k+i,'category'+i)});
  $('#draftlist').oninput=update;
  $('#draftlist').onclick=e=>{const b=e.target.closest('[data-skip]');if(b){b.closest('details').remove();update()}};
+ if(document.querySelector('#nubi[open]'))sheet.dispatchEvent(new CustomEvent('nubi-revision',{detail:{rows,story,month,engine}}));
  $('#backStory').onclick=()=>{if(confirm('¿Volver al texto? Se descartarán los cambios hechos en esta lista.'))assist(story,month)};
  update();
 }
@@ -3957,11 +4108,11 @@ function estado(e){
 function quieta(){
  avatar.classList.remove('mira');clearTimeout(mirar);
 }
-function abajo(){log.scrollTop=log.scrollHeight}
+function abajo(){if(!log.querySelector('.nb-welcome'))log.scrollTop=log.scrollHeight}
 // Cambios de alto (teclado, caja de texto que crece): si se estaba al final, se sigue al final;
 // si la persona había subido a leer, no se la mueve.
 function alFinal(cambio){
- const pegado=log.scrollHeight-log.scrollTop-log.clientHeight<80;
+ const pegado=!log.querySelector('.nb-welcome')&&log.scrollHeight-log.scrollTop-log.clientHeight<80;
  cambio();if(pegado){abajo();requestAnimationFrame(abajo)}
 }
 function burbuja(texto,quien='nubi',extra=''){
@@ -4030,15 +4181,15 @@ function puerta(){
  g.innerHTML='<h3>Nubi en la nube (beta)</h3><ul><li>Lo que escribas en esta charla general viaja a Cloudflare (Workers AI) para que Nubi responda. No pegues datos privados, claves ni datos bancarios.</li>'+
   '<li>Tu agenda, tus cuotas, tu respaldo y los cálculos se quedan en este teléfono.</li><li>Beta limitada: unos pocos mensajes al día por conexión y un cupo diario compartido. La conversación no se guarda.</li></ul>'+
   '<button class="primary" type="button">Empezar</button>';
- log.append(g);abajo();
+ log.append(g);if(log.querySelector('.nb-welcome'))log.scrollTop=0;else abajo();
  const boton=g.querySelector('button');
  boton.onclick=async()=>{
   boton.disabled=true;
   aceptoAhora=true;try{localStorage.setItem(AVISO,'1')}catch{}
-  if(await iniciar()){g.remove();burbuja('¡Listo! Ya puedes conversar conmigo. Recuerda: no pegues datos privados.');input.focus()}
+  if(await iniciar()){iniciarCharla();g.remove();burbuja('¡Listo! Ya puedes conversar conmigo. Recuerda: no pegues datos privados.');input.focus()}
   else boton.disabled=false;
  };
- boton.focus();
+ if(!log.querySelector('.nb-welcome'))boton.focus();
 }
 async function hablar(texto,reintento=true){
  let otra=false;
@@ -4079,10 +4230,11 @@ async function hablar(texto,reintento=true){
 async function enviar(texto){
  texto=texto.trim();
  if(!texto||pendiente)return;
- log.querySelector('.nb-ideas')?.remove();
+ iniciarCharla();
  burbuja(texto,'yo');
  // Los flujos de dinero y las cuatro acciones se resuelven aquí: nunca llegan al Worker.
  if(flujo)return seguirFlujo(texto);
+ if(seguimiento(texto))return;
  const intento=intencion(texto);
  if(intento)return accion(intento,texto);
  if(finanzas.test(texto)||remainingPlan(plano(texto),false)||(/\d/.test(texto)&&typedProvider(plano(texto))))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Elige qué hacemos:');
@@ -4153,16 +4305,353 @@ function iniciarPago(texto){
  let rows=[];try{rows=parsePlans(texto,today)}catch(e){flujo={tipo:'pago'};return nubi(e.message,botones([cancelar]))}
  if(!rows.length){flujo={tipo:'pago'};return nubi('No encontré un pago en eso. Prueba con el nombre, el monto y la fecha, por ejemplo «Debo $8 de Krece el 17».',botones([cancelar]))}
  flujo=null;
- const antes=new Set(data.records.map(x=>x.id)),copia=JSON.stringify(data.records);
+ proponerAlias(rows);
  nubi('Te armé un borrador. Te pregunto solo lo que falte y nada se guarda hasta que lo revises y confirmes.');
+ abrirDesdeChat(()=>guide(rows,texto,today.slice(0,7)));
+}
+function abrirDesdeChat(abrir){
+ const antes=new Set(data.records.map(x=>x.id)),copia=JSON.stringify(data.records);
  const alCerrar=()=>{
+  if(pausa){
+   pausa=false;botonesEd('¿Qué quieres corregir del borrador? Puedes indicar el nombre, la fecha o el monto de una cuota.',[]);edicion={paso:'borrador'};return;
+  }
   if(sheet.open)return sheet.addEventListener('close',alCerrar,{once:true});
   if(JSON.stringify(data.records)===copia)return nubi('No guardé nada: tu agenda quedó igual.',botones([['data-nb','pago','Intentar de nuevo']]));
-  const nuevos=data.records.filter(x=>!antes.has(x.id)).sort(dateOrder);
+  const nuevos=data.records.filter(x=>!antes.has(x.id));
+  if(nuevos.length)recordar(nuevos);
+  nuevos.sort(dateOrder);
   nubi(nuevos.length?'Guardé '+(nuevos.length===1?'este pago':nuevos.length+' pagos')+' en tu agenda:\n'+nuevos.slice(0,6).map(linea).join('\n')+(nuevos.length>6?'\n…':''):'Actualicé tu agenda.',botones([verAgenda]));
  };
- try{guide(rows,texto,today.slice(0,7));sheet.addEventListener('close',alCerrar,{once:true})}
+ try{abrir();sheet.addEventListener('close',alCerrar,{once:true})}
  catch(e){nubi('No pude abrir el borrador: '+e.message)}
+}
+
+
+// Solo presentación. Los títulos completos siguen siendo el mensaje que envía cada acción.
+const cortos={
+ pago:['Agregar pago','Crea un borrador','<path d="M5 3h13a1 1 0 0 1 1 1v7M5 3v18l3-2 3 2 2-1.5M9 8h6M9 12h2"/><circle cx="18" cy="17.5" r="4.5"/><path d="M18 15.5v4m-2-2h4"/>'],
+ semana:['Esta semana','Mira qué vence','<rect x="3" y="5" width="18" height="16" rx="4"/><path d="M7 3v4m10-4v4M3 10h18M8 14h1m3 0h1m-5 3h1"/><circle cx="16.5" cy="16.5" r="1.6" fill="currentColor"/>'],
+ cuentas:['Mis cuentas','Revisa tus pagos','<path d="M20 10V8a1 1 0 0 0-1-1H6a2.3 2.3 0 0 1-.4-4.5L16 2v5M3 5v13a3 3 0 0 0 3 3h13a1 1 0 0 0 1-1v-3"/><path d="M17 11h4v6h-4a3 3 0 1 1 0-6Z"/><path d="M17 14h.1"/>'],
+ plan:['Organizar cuotas','Planifica tu dinero','<rect x="4" y="4" width="16" height="17" rx="3"/><path d="M9 4V2h6v2M7.5 10l1.5 1.5 2.5-3M14 10h3m-9.5 6L9 17.5l2.5-3M14 16h3"/>']
+};
+function dibujo(k){
+ return '<svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+cortos[k][2]+'</svg>';
+}
+function bienvenida(){
+ const intro=document.createElement('div');intro.className='nb-welcome';
+ intro.innerHTML='<div class="nb-intro"><div class="nb-glow" aria-hidden="true"><img src="./nubecita.webp" width="106" height="106" alt=""></div>'+
+ '<h3>Hola, soy <span>Nubi</span></h3><p>¿Qué quieres hacer hoy?</p></div>'+
+ '<div class="nb-ideas" role="group" aria-label="Qué puedo hacer">'+ACCIONES.map(([k,t])=>
+ '<button type="button" data-nb="'+k+'" data-texto="'+esc(t)+'" aria-label="'+esc(t)+'. '+cortos[k][1]+'">'+
+ '<span class="nb-symbol">'+dibujo(k)+'</span><svg class="nb-dir" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l8-8M4 4h8v8"/></svg>'+
+ '<strong>'+cortos[k][0]+'</strong><small>'+cortos[k][1]+'</small></button>').join('')+'</div>';
+ log.append(intro);log.scrollTop=0;
+}
+
+// Contexto efímero. No se guarda en la agenda, el respaldo ni el historial de la charla.
+let reciente=[],foco=[],edicion=null,borrador=null,pausa=false;
+const referencia=x=>x.name.replace(/\s*·\s*\d+\/\d+$/,'').trim();
+const numeroDe=x=>Number(x.name.match(/·\s*(\d+)\/\d+$/)?.[1]||0);
+const etiquetaFila=x=>x.name+' · '+money(x.cents,x.currency)+' · '+date(x.due,true);
+const obtener=()=>borrador?borrador.rows:data.records;
+function gruposDe(rows){
+ const gs=[];
+ for(const x of rows){
+  const g=gs.at(-1),u=g?.at(-1);
+  if(u&&((u.series&&u.series===x.series)||(numeroDe(x)>numeroDe(u)&&numeroDe(u)>0&&
+     referencia(x)===referencia(u)&&x.service===u.service&&x.name.split('/').at(-1)===u.name.split('/').at(-1))))g.push(x);
+  else gs.push([x]);
+ }
+ return gs;
+}
+function recordar(rows){reciente=gruposDe(rows).map(g=>g.map(x=>x.id));foco=[]}
+function proveedorNuevo(raw){
+ const value=raw.trim().replace(/[.,!?]+$/,'').trim();
+ if(!value||value.length>64||!safeAlias(value)||!/^[\p{L}\p{N} .&+'-]+$/u.test(value))return '';
+ const p=typedProvider(norm(value));
+ if(p&&p.idx===0&&p.literal.length===norm(value).length)return p.name;
+ return newPaymentPreset(value)?.[0]||value;
+}
+const mismasLetras=(a,b)=>a.length>=5&&a.length===b.length&&[...a].sort().join('')===[...b].sort().join('');
+function entradaProveedor(s){
+ if(!/\d/.test(s)||/\b(?:borra\w*|elimina\w*|cancel\w*|quita\w*|transfier\w*|paga\w*|pague|marca\w*|archiva\w*)\b/.test(s))return false;
+ const p=typedProvider(s);
+ if(p&&p.idx===0&&/^\s*[:,-]?\s*(?:[$€]|bs\.?|usd|ves|eur)?\s*\d/.test(s.slice(p.literal.length)))return true;
+ if(p&&/^(?:[$€]|bs\.?|usd|ves|eur)?\s*\d+(?:[.,]\d+)?\s*(?:[$€]|bs\.?|usd|ves|eur)?\s*(?:(?:a|de|para)\s+)?$/.test(s.slice(0,p.idx)))return true;
+ const m=s.match(/^([a-z]{5,20})\s+(?:[$€]|bs\.?|usd|ves|eur)?\s*\d/);
+ return !!(m&&!spellSkip.has(m[1])&&manualDirectory.some(x=>mismasLetras(m[1],serviceKey(x.name))));
+}
+function proponerAlias(rows){
+ for(const r of rows){
+  if(r.correction){r.correction.needsChoice=true;continue}
+  if(r.service||!r.name||!r.cents||/\s/.test(r.name)||spellSkip.has(norm(r.name)))continue;
+  const k=serviceKey(r.name);
+  const posibles=manualDirectory.filter(x=>k.length>=5&&(letterDistance(k,serviceKey(x.name))===1||mismasLetras(k,serviceKey(x.name))));
+  if(posibles.length!==1)continue;
+  const p=posibles[0];
+  r.correction={typed:r.name,canonical:p.name,needsChoice:true,custom:false};
+  r.service=r.name=p.name;r.category=p.category;
+  if(['shopping','loans'].includes(r.category)&&r.repeat==null&&r.quantity==null)r.quantity=0;
+ }
+}
+// El intérprete devuelve campos, nunca operaciones. Los importes siguen pasando por parseAmount.
+function intencionEdicion(text){
+ const s=plano(text).trim().replace(/^[¿¡]+|[.?!]+$/g,'').replace(/^no[, ]+/,'');
+ const num=s.match(/\b(?:la |el )?(primer[ao]?|segund[ao]|tercer[ao]?|cuart[ao]|quint[ao]|sext[ao]|septim[ao]|octav[ao]|noven[ao]|decim[ao])\b/);
+ const pos=num?['prim','segu','terc','cuar','quin','sext','sept','octa','nove','deci'].indexOf(num[1].slice(0,4))+1:Number(s.match(/^(?:la |el )?(?:cuota|pago)\s*(\d+)\b/)?.[1]||0);
+ const ref=/\b(?:me referia a|me refiero a|quise decir|esa cuota|ese pago|la misma cuota|esa misma|ese mismo)\b/.test(s);
+ const name=s.match(/^(?:(?:nubi|oye|por favor|el servicio|la empresa|esa cuota|ese pago|la tienda|en realidad|la primera|la segunda|la tercera)[, ]+)*(?:escribiste mal|anotaste mal|pusiste mal|se (?:llama|escribe)|el nombre (?:es|era)|el proveedor (?:es|era)|corrige (?:el nombre (?:a|de) )?|cambia el nombre a|es (?:de )?la empresa|quise decir)\s*(?:a\s+)?(.+)$/);
+ if(name&&!/^(?:el nombre|el monto|la fecha|la cuota|ese pago|esa cuota)$/.test(name[1])&&!/\d|[$€]/.test(name[1])){
+  const raw=text.trim().replace(/[.?!]+$/,'').slice(-name[1].length);
+  return {kind:'nombre',name:proveedorNuevo(raw),pos};
+ }
+ if(/^(?:(?:ahora|en realidad|esa cuota|el pago|la cuota|la (?:primera|segunda|tercera)) )?(?:vence|vencia|vencimiento|la fecha es|la fecha era|cambia la fecha|cambia el vencimiento)\b/.test(s)){
+  const dias=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'];
+  const dia=dias.findIndex(d=>new RegExp('\\b'+d+'\\b').test(s));
+  let due='';
+  if(dia>=0&&!/\d/.test(s)){
+   const avance=(dia-new Date(today+'T00:00:00Z').getUTCDay()+7)%7;
+   due=moveDay(today,avance||(/proximo|siguiente/.test(s)?7:0));
+  }else if(dia<0)due=leerFecha(s);
+  return {kind:'fecha',due,pos};
+ }
+ if(pos||ref||/^(?:el monto|el importe|el valor|son |es de |era de |cambia el monto|corrige el monto)/.test(s)){
+  const m=s.match(/\b(?:es de|era de|son|es|era|monto a|importe a)\s+(.+)$/);
+  if(m&&/\d/.test(m[1])&&(pos||ref||/^(?:el monto|el importe|el valor|cambia el monto|corrige el monto)/.test(s)||/^[$€\d.,\s]+(?:usd|eur|ves|bs)?$/.test(m[1])||finanzas.test(s))){
+   const currencies=[...new Set((m[1].match(new RegExp(currencyPattern,'gi'))||[]).map(wordCurrency))];
+   const v=m[1].replace(new RegExp(currencyPattern,'gi'),'').trim();
+   return {kind:'monto',pos,currency:currencies[0]||'',cents:currencies.length<=1&&/^\d+(?:[.,]\d{1,2})?$/.test(v)?parseAmount(v):0};
+  }
+  if(ref||pos&&/^(?:la |el )?(?:cuota \d+|primera|segunda|tercera|cuarta|quinta)$/.test(s))return {kind:'referencia',pos};
+ }
+ if(/^(?:escribiste mal|anotaste mal|esta mal|te equivocaste|corrige|corregir|cambia (?:la cuota|el pago|el nombre)|me equivoque)\b/.test(s))return {kind:'referencia',pos};
+ return null;
+}
+function finTurno(){
+ log.querySelectorAll('[data-nbfix]').forEach(el=>el.remove());edicion=null;
+}
+function botonesEd(text,options){
+ finTurno();
+ const b=nubi(text);
+ const choices=document.createElement('span');choices.className='nb-acts';choices.dataset.nbfix='1';
+ for(const [label,fn] of [...options,['Cancelar',cancelarEd]]){
+  const el=document.createElement('button');el.type='button';el.className='secondary';el.textContent=label;
+  el.onclick=()=>{if(!el.isConnected||pendiente)return;finTurno();fn()};
+  choices.append(el);
+ }
+ b.append(choices);abajo();return b;
+}
+function cancelarEd(){
+ finTurno();
+ if(borrador)return volverRevision();
+ nubi('Cancelé la corrección. Tu agenda sigue igual.');
+}
+function seleccionar(op,opciones,grupos=false){
+ if(!opciones.length){
+  finTurno();nubi('¿Qué cuota quieres corregir? No encuentro una coincidencia. Indica el nombre que aparece en la agenda.',botones([cancelar]));
+  edicion={paso:'buscar',op};return;
+ }
+ const opcionesTexto=opciones.map((g,i)=>[(i+1)+'. '+etiquetaFila(g[0])+(g.length>1?' · '+g.length+' cuotas':''),()=>resolver(op,g)]);
+ botonesEd(grupos?'¿Cuál de estos grupos quieres corregir?':'¿Cuál de estas cuotas quieres corregir?',opcionesTexto);
+ edicion={paso:'elegir',op,opciones};
+}
+function resolver(op,explicit=null){
+ finTurno();flujo=null;
+ const all=obtener(),id=new Map(all.map(x=>[x.id,x]));
+ let groups=reciente.map(ids=>ids.map(i=>id.get(i)).filter(Boolean)).filter(g=>g.length);
+ const contextual=groups.length>0;
+ if(!contextual)groups=gruposDe(all);
+ if(!groups.length)return seleccionar(op,[]);
+ let destino=explicit;
+ if(!destino&&op.kind==='nombre'){
+  const similares=groups.filter(g=>g.some(x=>[referencia(x),x.service].some(n=>{
+   const k=serviceKey(n),v=serviceKey(op.name);
+   return k&&v&&(k===v||mismasLetras(k,v)||Math.min(k.length,v.length)>=4&&letterDistance(k,v)<=2||norm(typedProvider(norm(n))?.name)===norm(op.name));
+  })));
+  if(similares.length)groups=similares;
+  if(op.pos){
+   const matches=groups.flatMap(g=>g.filter((x,i)=>(numeroDe(x)||i+1)===op.pos));
+   if(matches.length!==1)return seleccionar(op,matches.map(x=>[x]));
+   destino=matches;
+  }else if(groups.length!==1||!contextual)return seleccionar(op,groups,true);
+  else destino=groups[0];
+ }
+ if(!destino){
+  const rows=groups.flat();
+  if(op.pos){
+   const hits=groups.flatMap(g=>g.filter(x=>numeroDe(x)===op.pos));
+   if(hits.length>1)return seleccionar(op,hits.map(x=>[x]));
+   if(!hits.length&&rows.some(numeroDe))return seleccionar(op,rows.map(x=>[x]));
+   const x=hits[0]||rows[op.pos-1];
+   if(!x||!contextual)return seleccionar(op,rows.map(x=>[x]));
+   destino=[x];
+  }else if(foco.length===1&&id.has(foco[0]))destino=[id.get(foco[0])];
+  else if(rows.length===1&&contextual)destino=rows;
+  else return seleccionar(op,rows.map(x=>[x]));
+ }
+ if(op.kind!=='nombre'&&destino.length>1)return seleccionar(op,destino.map(x=>[x]));
+ if(op.kind==='referencia'||op.kind==='fecha'&&!validDate(op.due)||op.kind==='monto'&&!op.cents||op.kind==='nombre'&&!op.name){
+  foco=destino.map(x=>x.id);
+  const question=op.kind==='fecha'?'¿Qué fecha de vencimiento tiene?':op.kind==='monto'?'¿Cuál es el importe correcto?':op.kind==='nombre'?'¿Cuál es el nombre correcto?':'¿Qué quieres corregir de esa cuota?';
+  botonesEd(etiquetaFila(destino[0])+'\n'+question,[]);
+  edicion={paso:'dato',destino,op};return;
+ }
+ if(op.kind==='monto'&&op.currency&&op.currency!==destino[0].currency){
+  botonesEd('Esta cuota está en '+destino[0].currency+'. ¿Qué importe le corresponde en esa moneda? No convierto divisas.',[]);
+  edicion={paso:'dato',destino,op};return;
+ }
+ const cambios=[];
+ for(const orig of destino){
+  const x={...orig};
+  if(op.kind==='nombre'){
+   const base=referencia(orig);
+   if(!orig.service||norm(base)===norm(orig.service)||letterDistance(serviceKey(base),serviceKey(op.name))<=2)
+    x.name=op.name+orig.name.slice(base.length);
+   x.service=op.name;
+   if(borrador)x.correction=null;
+  }
+  if(op.kind==='fecha')x.due=op.due;
+  if(op.kind==='monto')x.cents=op.cents;
+  if(['service','name','due','cents'].some(k=>orig[k]!==x[k]))cambios.push({orig,x});
+ }
+ if(!cambios.length){
+  botonesEd('Ya figura así. ¿A qué otra cuota te referías?', [['Elegir cuota',()=>seleccionar(op,gruposDe(all).flatMap(g=>op.kind==='nombre'?[g]:g.map(x=>[x])),op.kind==='nombre')]]);
+  edicion={paso:'buscar',op};return;
+ }
+ const snapshot=JSON.stringify(all),draft=!!borrador,ids=new Map(cambios.map(({x})=>[x.id,x]));
+ function confirmar(){
+  try{
+   const actual=obtener();
+   if(draft!==!!borrador||JSON.stringify(actual)!==snapshot)throw Error('Cambió la agenda. Vuelve a revisar la cuota.');
+   const next=actual.map(x=>ids.get(x.id)||x);
+   if(draft){borrador.rows=next;return volverRevision()}
+   if(blocked||JSON.stringify(read(paymentStore,today))!==JSON.stringify(data))throw Error('La agenda cambió. Revisa los datos antes de corregir.');
+   const decoded=decode({version:1,records:next,paydayOverrides:data.paydayOverrides},today);
+   if(decoded.records.length!==actual.length||decoded.records.some((x,i)=>x.id!==actual[i].id))throw Error('La serie requiere revisar sus fechas en la agenda.');
+   if(cambios.some(({x})=>next.some(o=>x.id!==o.id&&norm(x.name)===norm(o.name)&&x.cents===o.cents&&x.due===o.due&&x.currency===o.currency)))throw Error('La corrección coincidiría con otra cuota. Revisa los datos en tu agenda.');
+   commit(next);render();foco=[...ids.keys()];
+   nubi('Corrección guardada en '+paymentCount(cambios.length)+'.\n'+cambios.map(({x})=>linea(x)).join('\n'),botones([verAgenda]));
+  }catch(e){nubi(e.message+' No guardé la corrección.')}
+ }
+ const b=botonesEd((draft?'Revisa el borrador':'Revisa la corrección')+' · '+paymentCount(cambios.length),[[draft?'Aplicar al borrador':'Confirmar corrección',confirmar]]);
+ const show=x=>etiquetaFila(x)+(op.kind==='fecha'?' ('+new Intl.DateTimeFormat('es-VE',{weekday:'long',timeZone:'UTC'}).format(new Date(x.due+'T00:00:00Z'))+')':'')+(x.service&&!norm(x.name).includes(norm(x.service))?' · '+x.service:'');
+ b.lastElementChild.insertAdjacentHTML('beforebegin','<div class="nb-diffs">'+cambios.map(({orig,x})=>'<div><small>Antes</small>'+esc(show(orig))+'<small>Después</small><b>'+esc(show(x))+'</b></div>').join('')+'</div>');
+ edicion={paso:'confirmar',destino,op};
+ if(b.offsetHeight>=log.clientHeight)log.scrollTop+=b.getBoundingClientRect().top-log.getBoundingClientRect().top-10;else abajo();
+}
+function seguimiento(texto){
+ const s=norm(texto).replace(/[.!?]+$/,'');
+ if(edicion&&/^(?:no|cancelar|cancela|salir|descartar|dejalo|olvidalo)$/.test(s)){cancelarEd();return true}
+ const op=intencionEdicion(texto);
+ if(!edicion){if(!op){
+   const t=plano(texto);
+   if(!/[¿?]/.test(t)&&entradaProveedor(t)){accion('pago',texto);return true}
+   return false;
+  }
+  resolver(op);return true}
+ const e=edicion;
+ if(e.paso==='borrador'){
+  if(op)resolver(op);else nubi('Indica el cambio. Por ejemplo, «la segunda es de $15» o «se llama Cashea».');
+ }else if(e.paso==='elegir'){
+  const n=op?.kind==='referencia'&&op.pos||Number(s.replace(/^la /,''));
+  const hits=e.opciones.filter(g=>g.some(x=>norm(referencia(x))===s||norm(x.service)===s));
+  const selected=e.opciones[n-1]||(hits.length===1?hits[0]:null);
+  if(selected)resolver(op&&op.kind!=='referencia'?op:e.op,selected);
+  else if(op&&op.kind!=='referencia')resolver(op);
+  else seleccionar(e.op,e.opciones,e.op.kind==='nombre');
+ }else if(e.paso==='buscar'){
+  const gs=gruposDe(obtener()).filter(g=>g.some(x=>norm(x.name).includes(s)||norm(x.service)===s));
+  if(gs.length===1)resolver(e.op,gs[0]);else seleccionar(e.op,gs.length?gs:gruposDe(obtener()),true);
+ }else if(op&&op.kind!=='referencia')resolver(op,op.pos?null:e.destino);
+ else if(e.paso==='dato'){
+  if(op?.kind==='referencia'){resolver(op,op.pos?null:e.destino);return true}
+  const x=/^(?:hoy|manana|pasado manana|(?:el )?(?:lunes|martes|miercoles|jueves|viernes|sabado|domingo)|\d+[/.-]\d+)/.test(s)?'vence '+s:
+    /[$€]|\d/.test(s)?'es de '+s:'se llama '+texto;
+  resolver(intencionEdicion(x)||e.op,e.destino);
+ }else if(e.paso==='confirmar'&&op?.kind==='referencia'){resolver(e.op,e.destino)}
+ else nubi('Para aplicar el cambio, revisa el antes y el después y pulsa el botón de confirmación.');
+ return true;
+}
+// La revisión puede pasar a Nubi sin guardar. Conserva las ediciones visibles y las filas omitidas.
+sheet.addEventListener('nubi-revision',e=>{
+ if(!caja.open)return;
+ const {rows,story,month,engine}=e.detail;
+ const btn=document.createElement('button');btn.type='button';btn.className='link';btn.textContent='Corregir con Nubi';btn.id='nbRevisar';
+ q('#qsummary').after(btn);
+ btn.onclick=()=>{
+  if(q('#save').disabled)return notify('Completa los campos pendientes antes de corregir.');
+  const selected=[...sheet.querySelectorAll('[data-row]')].map(el=>{
+   const i=el.dataset.row,v=k=>form.elements[k+i].value.trim();
+   return {...rows[i],id:'borrador-'+i,name:v('name'),service:v('service'),cents:parseAmount(v('amount')),currency:v('currency'),method:v('method'),due:v('due'),category:v('category'),repeat:form.elements['repeat'+i].checked};
+  });
+  borrador={rows:selected,story,month,engine,prev:reciente};recordar(selected);pausa=true;sheet.close();
+ };
+});
+function volverRevision(){
+ finTurno();const b=borrador;borrador=null;reciente=b.prev;foco=[];
+ abrirDesdeChat(()=>reviewRows(b.rows,b.story,b.month,b.engine));
+}
+
+function iniciarCharla(){
+ log.querySelector('.nb-welcome')?.remove();
+}
+const codigos=['USD','VES','EUR'];
+function lineaVista(x,nota=''){
+ const title=x.name+(x.service&&!plano(x.name).includes(plano(x.service))?' ('+x.service+')':'');
+ const vencida=x.due<today;
+ const plazo=vencida?'Venció el '+date(x.due):x.due===today?'Vence hoy':x.due===moveDay(today,1)?'Vence mañana':'Vence el '+date(x.due);
+ return '<div class="nb-item"><div><strong>'+esc(title)+'</strong><small class="'+(vencida?'nb-alert':'')+'">'+esc(plazo)+'</small></div><div><b>'+esc(money(x.cents,x.currency))+'</b>'+(nota?'<small class="nb-alert">'+esc(nota)+'</small>':'')+'</div></div>';
+}
+function grupoMoneda(c,content){
+ return '<section class="nb-cur"><h4>'+esc(MONEDAS[c])+' <span>'+c+'</span></h4>'+content+'</section>';
+}
+function dato(label,value,cls=''){
+ return '<div class="nb-amount '+cls+'"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>';
+}
+function informe(icon,title,note,body,actions){
+ const head='<div class="nb-report-head"><span class="nb-symbol" data-nb-icon="'+icon+'">'+dibujo(icon)+'</span><div><h3>'+esc(title)+'</h3><small>'+esc(note)+'</small></div></div>';
+ const b=burbuja('','nubi nb-fin nb-report',head+body+actions);
+ b.dataset.local='1';
+ // Los informes muy largos se leen desde el título.
+ if(b.offsetHeight>log.clientHeight-24)log.scrollTop+=b.getBoundingClientRect().top-log.getBoundingClientRect().top-12;
+ return b;
+}
+function mostrarSemana(esta,atras,fin){
+ const resumen=esta.length===1?'1 pago esta semana':esta.length+' pagos esta semana';
+ let body='';
+ for(const c of codigos){
+  const list=esta.filter(x=>x.currency===c);
+  if(list.length)body+=grupoMoneda(c,list.map(x=>lineaVista(x)).join('')+dato('Total de la semana',montos(list),'nb-sum'));
+ }
+ if(atras.length)body+='<div class="nb-late"><b>Vencidos aparte</b>'+codigos.map(c=>{
+  const list=atras.filter(x=>x.currency===c);return list.length?dato(list.length+(list.length===1?' pago':' pagos')+' · '+c,montos(list)):'';
+ }).join('')+'</div>';
+ return informe('semana',resumen,'Hoy al '+date(fin),body,botones([verAgenda,['data-nb','plan','Organizar mis cuotas']]));
+}
+function mostrarCuentas(pend,atras,revisar,mes,prox){
+ let body='';
+ for(const c of codigos){
+  const list=pend.filter(x=>x.currency===c),late=atras.filter(x=>x.currency===c),paid=mes.filter(x=>x.currency===c);
+  if(!list.length&&!paid.length)continue;
+  const fila=(txt,rows,cls)=>dato(txt+' ('+rows.length+')',rows.length?montos(rows):money(0,c),cls);
+  body+=grupoMoneda(c,fila('Pendientes',list,'nb-sum')+fila('Ya vencidos',late,late.length?'nb-alert':'')+fila('Pagados este mes',paid,''));
+ }
+ if(!body)body='<p>Sin pagos pendientes ni pagos de este mes.</p>';
+ if(revisar.length)body+='<p class="nb-alert">'+revisar.length+' por revisar.</p>';
+ if(prox)body+='<h5>Próximo vencimiento</h5>'+lineaVista(prox);
+ return informe('cuentas','Mis cuentas','Resumen de tu agenda',body,botones([verAgenda,['data-act','history','Ver historial'],['data-nb','plan','Organizar mis cuotas']]));
+}
+function bloquePlan(f,c,r,cubre,falta){
+ const m=n=>money(n,c);
+ let body=dato('Dinero disponible',m(f.cash[c]))+dato('Para esenciales',m(r.spent));
+ if(r.missingExpenses)body+='<p class="nb-alert">Necesitas '+esc(m(f.esenciales[c]))+' para esenciales. Faltan '+esc(m(r.missingExpenses))+'. No queda dinero para pagos.</p>';
+ else body+=dato('Para pagos',m(f.cash[c]-r.spent),'nb-sum');
+ if(!r.allocations.length)body+='<p>Sin vencimientos en esta moneda antes del '+esc(date(f.cobro))+'.</p>';
+ if(cubre.length)body+='<h5>Alcanza para</h5>'+cubre.map(x=>lineaVista(x)).join('');
+ if(falta.length)body+='<h5 class="nb-alert">Queda pendiente</h5>'+falta.map(x=>lineaVista(x,'Faltan '+m(Math.max(0,x.faltan)))).join('')+'<p>Al seguir el orden de vencimiento, el saldo restante no alcanza para cubrir '+(falta.length===1?'este pago.':'estos pagos.')+'</p>';
+ if(!r.missingExpenses)body+=dato('Te quedarían libres',m(r.remaining),'nb-sum');
+ if(r.future.length)body+='<p>Después de tu cobro '+(r.future.length===1?'vence 1 pago':'vencen '+r.future.length+' pagos')+' por '+esc(m(r.future.reduce((n,x)=>n+x.cents,0)))+'. Quedan fuera de este plan.</p>';
+ return grupoMoneda(c,body);
 }
 
 // 2) ¿Qué vence esta semana? Hoy y los 6 días siguientes, con los vencidos aparte.
@@ -4170,11 +4659,12 @@ function semana(){
  if(!data.records.length)return sinAgenda();
  const fin=moveDay(today,6),pend=data.records.filter(pending).sort(dateOrder);
  const esta=pend.filter(x=>x.due>=today&&x.due<=fin),atras=pend.filter(x=>x.due<today);
- let t;
- if(!esta.length){const prox=pend.find(x=>x.due>fin);t='Entre hoy y el '+date(fin)+' no vence ningún pago.'+(prox?'\nEl siguiente es:\n'+linea(prox):'')}
- else t='Entre hoy y el '+date(fin)+' '+(esta.length===1?'vence 1 pago':'vencen '+esta.length+' pagos')+':\n'+esta.map(linea).join('\n')+'\nTotal: '+montos(esta)+(Object.keys(totals(esta)).length>1?' (cada moneda por separado).':'.');
- if(atras.length)t+='\n\nAdemás tienes '+(atras.length===1?'1 pago vencido':atras.length+' pagos vencidos')+' por '+montos(atras)+'.';
- return nubi(t,botones([verAgenda,['data-nb','plan','Organizar mis cuotas']]));
+ if(esta.length)return mostrarSemana(esta,atras,fin);
+ const prox=pend.find(x=>x.due>fin);
+ let body='<p>Sin vencimientos entre hoy y el '+esc(date(fin))+'.</p>';
+ if(prox)body+='<h5>Próximo vencimiento</h5>'+lineaVista(prox);
+ if(atras.length)body+='<h5 class="nb-alert">Vencidos aparte</h5>'+codigos.map(c=>{const rows=atras.filter(x=>x.currency===c);return rows.length?dato(c+' · '+rows.length+(rows.length===1?' pago':' pagos'),montos(rows)):''}).join('');
+ return informe('semana','Esta semana','Tu agenda de pagos',body,botones([verAgenda,['data-nb','plan','Organizar mis cuotas']]));
 }
 
 // 3) Revisar mis cuentas: resumen de la agenda local.
@@ -4183,14 +4673,7 @@ function cuentas(){
  const pend=data.records.filter(pending).sort(dateOrder),atras=pend.filter(x=>x.due<today);
  const revisar=data.records.filter(x=>x.review&&!x.paidAt),mes=data.records.filter(x=>x.paidAt&&x.paidAt.slice(0,7)===today.slice(0,7));
  const prox=pend.find(x=>x.due>=today);
- const t=['Así está tu agenda en este teléfono:',
-  '• Pendientes: '+(pend.length?pend.length+' por '+montos(pend):'ninguno'),
-  '• Vencidos: '+(atras.length?atras.length+' por '+montos(atras):'ninguno'),
-  prox?'• Próximo: '+linea(prox).slice(2):'',
-  '• Pagados este mes: '+(mes.length?mes.length+' por '+montos(mes):'ninguno'),
-  revisar.length?'• Por revisar: '+revisar.length:'',
-  Object.keys(totals(pend)).length>1?'Cada moneda va por separado; no convierto entre ellas.':''].filter(Boolean).join('\n');
- return nubi(t,botones([verAgenda,['data-act','history','Ver historial'],['data-nb','plan','Organizar mis cuotas']]));
+ return mostrarCuentas(pend,atras,revisar,mes,prox);
 }
 
 // 4) Organizar mis cuotas: «Plan con mi dinero» en el chat. Saldo → cobro → esenciales → cálculo
@@ -4282,30 +4765,23 @@ function explicarPlan(f){
   const m=n=>money(n,c),cubre=[],falta=[];
   let queda=f.cash[c]-r.spent;
   for(const a of r.allocations){if(a.assigned){cubre.push(a);queda-=a.assigned}else falta.push({...a,faltan:a.cents-queda})}
-  const t=['En '+MONEDAS[c]+':'];
-  t.push('Tienes '+m(f.cash[c])+(r.spent?' y apartas '+m(r.spent)+' para esenciales':'')+'.');
-  if(r.missingExpenses)t.push('Tus esenciales ('+m(f.esenciales[c])+') superan lo que tienes: faltan '+m(r.missingExpenses)+'. No queda dinero para pagos.');
-  else t.push('Quedan '+m(f.cash[c]-r.spent)+' para pagos.');
-  if(!r.allocations.length)t.push('No tienes pagos en '+MONEDAS[c]+' que venzan antes del '+date(f.cobro)+'.');
-  if(cubre.length)t.push('Alcanza para:\n'+cubre.map(linea).join('\n'));
-  if(falta.length)t.push('Queda pendiente:\n'+falta.map(x=>linea(x)+' (faltan '+m(Math.max(0,x.faltan))+')').join('\n')+'\nPor qué: cubro los pagos en orden de vencimiento y, al llegar a '+(falta.length===1?'ese':'esos')+', ya no alcanzaba el dinero que quedaba.');
-  t.push(r.missingExpenses?'':'Te quedarían libres '+m(r.remaining)+'.');
-  if(r.future.length)t.push('Después de tu cobro '+(r.future.length===1?'vence 1 pago':'vencen '+r.future.length+' pagos')+' por '+m(r.future.reduce((n,x)=>n+x.cents,0))+'; no entran en este plan.');
-  partes.push(t.filter(Boolean).join('\n'));
+  partes.push(bloquePlan(f,c,r,cubre,falta));
  }
  // Monedas con vencimientos antes del cobro sin saldo indicado: se nombran aparte, sin convertir.
  const otras=data.records.filter(x=>pending(x)&&!f.cash[x.currency]&&x.due<=f.until);
  const tOtras=totals(otras);for(const [c,n] of ['USD','VES','EUR'].filter(c=>tOtras[c]).map(c=>[c,tOtras[c]]))fuera.push('En '+MONEDAS[c]+' '+(k=>k===1?'vence 1 pago':'vencen '+k+' pagos')(otras.filter(x=>x.currency===c).length)+' por '+money(n,c)+' antes de tu cobro. No me diste saldo en '+MONEDAS[c]+' y no convierto monedas, así que no los incluí.');
  const revisar=data.records.filter(x=>x.review&&!x.paidAt).length;
  if(revisar)fuera.push('Hay '+revisar+' '+(revisar===1?'registro':'registros')+' por revisar que no cuento.');
- nubi('Tu plan hasta el '+date(f.until)+' (cobras el '+date(f.cobro)+'):\n\n'+partes.concat(fuera).join('\n\n')+'\n\nEs solo una simulación en tu teléfono: no pago ni marco nada, no sumo monedas distintas y no calculo intereses.',
+ const notas=fuera.map(t=>'<p>'+esc(t)+'</p>').join('')+'<p class="nb-disclaimer">Simulación local. No se ejecutan pagos, se suman monedas distintas ni se calculan intereses.</p>';
+ return informe('plan','Plan hasta el '+date(f.until),'Próximo cobro el '+date(f.cobro),partes.join('')+notas,
   botones([['data-act','money-plan','Ver plan detallado'],verAgenda,['data-nb','plan','Empezar de nuevo']]));
 }
 // Botones de los flujos (las acciones de la app con data-act siguen al manejador general).
 log.addEventListener('click',e=>{
  const b=e.target.closest('[data-nb],[data-nbfecha],[data-nbmoneda],[data-nbcero]');if(!b||pendiente)return;
- log.querySelector('.nb-ideas')?.remove();
- burbuja(b.textContent,'yo');
+ if(edicion){if(b.dataset.nb==='salir')cancelarEd();else nubi('Termina o cancela la corrección pendiente.');return}
+ iniciarCharla();
+ burbuja(b.dataset.texto||b.textContent,'yo');
  if(b.dataset.nb)return accion(b.dataset.nb);
  if(!flujo||flujo.tipo!=='plan')return;
  if(b.dataset.nbfecha){flujo.paso='cobro';return seguirPlan(b.dataset.nbfecha.split('-').reverse().join('/'))}
@@ -4462,12 +4938,8 @@ function ajustar(){
 }
 entrada.onclick=()=>{
  caja.showModal();document.documentElement.classList.add('nb-open');ajustar();pintarUso();cargarFondo();
- if(!log.children.length){
-  burbuja('¡Hola! Soy Nubi. Te ayudo con tus pagos aquí en el teléfono, sin enviarlos a la nube. También podemos conversar de lo que quieras.');
-  const ideas=document.createElement('div');ideas.className='nb-ideas';ideas.setAttribute('aria-label','Qué puedo hacer');
-  ideas.innerHTML=ACCIONES.map(([k,t])=>'<button type="button" data-nb="'+k+'">'+esc(t)+'</button>').join('');
-  log.append(ideas);
- }
+ if(!log.children.length)bienvenida();
+ if(log.querySelector('.nb-welcome'))log.scrollTop=0;
  // El aviso aparece solo la primera vez; después, la sesión anónima se pide al abrir.
  if(!aceptado())puerta();else if(sesion)consultarUso();else iniciar();
 };
@@ -4477,7 +4949,7 @@ caja.addEventListener('cancel',e=>{
  else if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}
  else if(!panelAj.hidden){e.preventDefault();verAjustes(false);botonAj.focus()}
 });
-caja.addEventListener('close',()=>{flujo=null;pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
+caja.addEventListener('close',()=>{finTurno();if(borrador){reciente=borrador.prev;borrador=null;pausa=false;foco=[]}flujo=null;pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
 // Los botones de la app (plan, añadir cuota) cierran Nubi y siguen al manejador general.
 caja.addEventListener('click',e=>{
  if(e.target.closest('[data-act]'))caja.close();
@@ -4504,13 +4976,12 @@ input.addEventListener('input',()=>{
  crecer();
  // Solo un gesto local: el texto no se envía hasta pulsar Enviar.
  if(caja.dataset.estado==='esperando')return;
- avatar.classList.add('mira');clearTimeout(mirar);mirar=setTimeout(()=>avatar.classList.remove('mira'),1200);
+ if(!quieto()){avatar.classList.add('mira');clearTimeout(mirar);mirar=setTimeout(()=>avatar.classList.remove('mira'),1200)}
 });
-input.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();caja.querySelector('#nbForm').requestSubmit()}});
+input.addEventListener('keydown',e=>{if(!e.isComposing&&e.key==='Enter'&&!e.shiftKey&&matchMedia('(pointer:fine)').matches){e.preventDefault();caja.querySelector('#nbForm').requestSubmit()}});
 visualViewport?.addEventListener('resize',ajustar);visualViewport?.addEventListener('scroll',ajustar);
 pintarUso();
 })();
-
 </script>
 <script>
 // Cargador: el código de la app es el mismo y corre en el ámbito global como antes. Solo en
