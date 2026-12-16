@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data:;connect-src 'none';form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-5">
+<meta name="al-dia-shell" content="v9-astra-6">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -962,18 +962,24 @@ button:active:not(:disabled){transition-duration:.08s}
 @media(max-width:340px){.welcome .intro>.link[data-act=demo]{margin-left:0;display:flex;margin-inline:auto}}
 @media(min-width:860px){.welcome .intro>.link[data-act=demo]{margin-left:0;margin-top:0}}
 
-/* Entrada de marca de la app instalada (≈2,35 s). El marcado está en el HTML y el estado
-   inicial se fija antes del primer pintado: hasta que el arranque termina solo se ve el fondo
-   de arranque (#fff o #000), sin logo estático. Después la animación corre sin bloqueos.
-   Solo transform y opacity, sin rebotes ni sobremarcha. La capa no recibe toques ni foco. */
+/* Entrada de marca de la app instalada (≈2,4 s). Android muestra su propia pantalla con el
+   icono grande antes de que exista la página; la web no puede quitarla. Para que dure lo menos
+   posible, esta capa se pinta antes del arranque pesado (ver el cargador al final del HTML), y
+   la entrada empieza con el símbolo grande y centrado, como lo deja Android, para que el paso
+   sea continuo: el símbolo se encoge hasta su sitio y aparece el nombre. Solo transform y
+   opacity, que el navegador anima aunque el arranque ocupe el hilo principal. Sin rebotes ni
+   sobremarcha. La capa no recibe toques ni foco. */
 #brandIntro{display:none}
 html.ad-launch #brandIntro{
- --adi-shift:0px;
  position:fixed;inset:0;z-index:40;display:grid;place-items:center;
  background:var(--bg);color:var(--ink);pointer-events:none;user-select:none;
- /* Salida y, por si algo fallara, un retiro automático que no depende del JavaScript. */
- animation:adiExit .45s 1.9s cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 6s forwards;
- animation-play-state:paused,running;
+ /* Por si algo fallara, un retiro automático que no depende del JavaScript. */
+ animation:adiSafe 1ms 9s forwards;
+}
+/* La salida la da el JavaScript cuando el tablero ya está listo, con el retraso que falte para
+   que la marca se haya podido leer (--adi-exit). */
+html.ad-launch #brandIntro.adi-go{
+ animation:adiExit .45s var(--adi-exit,0ms) cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 9s forwards;
 }
 html.ad-launch #brandIntro *{pointer-events:none}
 html.ad-launch .adi-lockup{
@@ -982,30 +988,27 @@ html.ad-launch .adi-lockup{
 }
 html.ad-launch .adi-mark{
  width:1.54em;height:1.54em;flex:none;border-radius:.46em;
- position:relative;z-index:1;will-change:transform,opacity;animation:adiMark .95s both;animation-play-state:paused;
+ position:relative;z-index:1;will-change:transform;animation:adiMark .95s both;
 }
 [data-theme=dark] .adi-mark{outline:1px solid #4c8675}
 html.ad-launch .adi-name>span{
  display:inline-block;will-change:transform,opacity;
- animation:adiLetter .42s cubic-bezier(.2,.75,.25,1) both;animation-play-state:paused;
+ animation:adiLetter .42s cubic-bezier(.2,.75,.25,1) both;
 }
-html.ad-launch .adi-name>span:nth-child(1){animation-delay:.78s}
-html.ad-launch .adi-name>span:nth-child(2){animation-delay:.835s}
-html.ad-launch .adi-name>span:nth-child(3){animation-delay:.91s}
-html.ad-launch .adi-name>span:nth-child(4){animation-delay:.965s}
-html.ad-launch .adi-name>span:nth-child(5){animation-delay:1.02s}
-html.ad-launch #brandIntro.adi-go{animation-play-state:running,running}
-#brandIntro.adi-go .adi-mark,#brandIntro.adi-go .adi-name>span{animation-play-state:running}
-/* El símbolo aparece pequeño en el centro, crece hasta su tamaño y se desliza a su sitio;
-   las letras salen de detrás de él cuando ya casi llegó. */
+html.ad-launch .adi-name>span:nth-child(1){animation-delay:.6s}
+html.ad-launch .adi-name>span:nth-child(2){animation-delay:.655s}
+html.ad-launch .adi-name>span:nth-child(3){animation-delay:.73s}
+html.ad-launch .adi-name>span:nth-child(4){animation-delay:.785s}
+html.ad-launch .adi-name>span:nth-child(5){animation-delay:.84s}
+/* 1,36em es la mitad del nombre más el espacio: el símbolo empieza en el centro de la pantalla.
+   2,2 veces su tamaño se acerca al icono de la pantalla de Android. */
 @keyframes adiMark{
- 0%{opacity:.002;transform:translateX(var(--adi-shift)) translateY(.3em) scale(.42);animation-timing-function:cubic-bezier(.2,.7,.25,1)}
- 25%{opacity:1}
- 45%{opacity:1;transform:translateX(var(--adi-shift)) translateY(0) scale(1);animation-timing-function:cubic-bezier(.45,0,.2,1)}
- 100%{opacity:1;transform:none}
+ 0%{transform:translateX(1.36em) scale(2.2);animation-timing-function:linear}
+ 16%{transform:translateX(1.36em) scale(2.2);animation-timing-function:cubic-bezier(.45,0,.2,1)}
+ 100%{transform:none}
 }
 @keyframes adiLetter{from{opacity:.002;transform:translateY(.3em)}to{opacity:1;transform:none}}
-@keyframes adiExit{from{opacity:1}to{opacity:0;visibility:hidden}}
+@keyframes adiExit{from{opacity:1}to{opacity:0}}
 @keyframes adiSafe{to{visibility:hidden;opacity:0}}
 @media(prefers-reduced-motion:reduce){#brandIntro{display:none!important}}
 </style>
@@ -1030,7 +1033,7 @@ html.ad-launch #brandIntro.adi-go{animation-play-state:running,running}
 <dialog id="demo" aria-label="Cómo funciona Al día"><div class="between dialoghead"><h2>Cómo funciona</h2><button id="demoClose" type="button" class="round" aria-label="Cerrar">✕</button></div><video controls playsinline preload="none" width="1920" height="1080"></video><p class="plain" id="demoNote">Recorrido narrado de 40 segundos con datos ficticios.</p></dialog>
 <div id="notice" role="status" aria-live="polite"></div>
 <noscript>Activa JavaScript para llevar tu registro de pagos.</noscript>
-<script>
+<script type="text/plain" id="appCode">
 'use strict';
 const privateAssistant=null;
 const demoVideo={src:'./al-dia-v9-video-narrado.mp4',inline:true};
@@ -2278,14 +2281,15 @@ const appInstall=(()=>{
 })();
 
 // Entrada de marca: una vez por arranque de la app instalada (ver la puerta en el <head>).
-// Empieza cuando termina el arranque del tablero y ya hubo un pintado, para que el hilo
-// principal no congele ni acelere sus primeros fotogramas. Cualquier toque, tecla o paso a segundo plano la retira.
+// La entrada ya corre desde el primer pintado; aquí, cuando el tablero está listo, se da la
+// salida, esperando lo que falte para que la marca se lea. Cualquier toque, tecla o paso a
+// segundo plano la retira.
 (function introduceBrand(){
  const root=document.documentElement,intro=document.getElementById('brandIntro');
  if(!intro)return;
  if(!root.classList.contains('ad-launch')){intro.remove();return}
  try{sessionStorage.setItem('v9:aldia-entrada','1')}catch{}
- const events=new AbortController();
+ const events=new AbortController(),readable=1950;
  let timer=0;
  const finish=()=>{
   clearTimeout(timer);
@@ -2295,25 +2299,13 @@ const appInstall=(()=>{
  };
  const go=()=>{
   if(!intro.isConnected)return;
-  const lockup=intro.querySelector('.adi-lockup'),name=intro.querySelector('.adi-name');
-  const gap=parseFloat(getComputedStyle(lockup).columnGap)||0;
-  // El símbolo nace centrado en la pantalla y se desplaza hasta quedar junto al nombre.
-  intro.style.setProperty('--adi-shift',((name.getBoundingClientRect().width+gap)/2).toFixed(1)+'px');
-  // La clase va en la capa, no en <html>, para no recalcular toda la página al arrancar.
+  const entrance=intro.querySelector('.adi-mark').getAnimations()[0];
+  const wait=Math.max(0,Math.round(readable-(entrance?.currentTime??readable)));
+  intro.style.setProperty('--adi-exit',wait+'ms');
   intro.classList.add('adi-go');
-  timer=setTimeout(finish,2800);
+  timer=setTimeout(finish,wait+900);
  };
- // Espera al primer pintado real: antes de eso el navegador puede correr fotogramas que nadie
- // ve y la entrada aparecería ya avanzada. Si el navegador no informa pintados, sigue igual.
- const painted=new Promise(ok=>{
-  setTimeout(ok,2500);
-  try{
-   if(performance.getEntriesByType('paint').length)return ok();
-   const seen=new PerformanceObserver(()=>{seen.disconnect();ok()});
-   seen.observe({type:'paint',buffered:true});
-  }catch{ok()}
- });
- setTimeout(()=>painted.then(()=>requestAnimationFrame(()=>requestAnimationFrame(go))),0);
+ setTimeout(()=>requestAnimationFrame(go),0);
  const options={signal:events.signal,capture:true,passive:true};
  for(const type of ['pointerdown','keydown','wheel','focusin','pagehide'])window.addEventListener(type,finish,options);
  document.addEventListener('visibilitychange',()=>{if(document.hidden)finish()},options);
@@ -3617,5 +3609,16 @@ function placeLight(e){
 document.addEventListener('pointerdown',placeLight,{passive:true});
 if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListener('pointermove',placeLight,{passive:true});
 
+</script>
+<script>
+// Cargador: el código de la app es el mismo y corre en el ámbito global como antes. Solo en
+// el arranque de la app instalada espera a que se pinte la entrada, para que la pantalla
+// propia de Android dure lo menos posible; en cualquier otro caso corre aquí mismo.
+(()=>{
+ let done=false;
+ const run=()=>{if(done)return;done=true;const s=document.createElement('script');s.textContent=document.getElementById('appCode').textContent;document.body.append(s)};
+ if(document.documentElement.classList.contains('ad-launch')){requestAnimationFrame(()=>requestAnimationFrame(run));setTimeout(run,400)}
+ else run();
+})();
 </script>
 </body></html>
