@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-10">
+<meta name="al-dia-shell" content="v9-astra-11">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -1356,6 +1356,19 @@ function infer(name,service=''){
  if(/\b(prestamo|prestaron|prestado|me presto|credito personal|credito bancario|linea de credito|hipoteca)\b/.test(words))return 'loans';
  return (known(service)||known(name))?.category || predictLabel(words);
 }
+// Solo para altas. La inferencia de registros antiguos no cambia.
+const paymentShortcuts=[
+  ['Krece','loans'],['Ubii','loans'],['Creditotal','loans'],
+  ['Cashea','shopping'],['Damasco','shopping']
+ ];
+function newPaymentPreset(name,service=''){
+ const key=norm(service||name).replace(/ · \d+\/\d+$/,'');
+ return paymentShortcuts.find(([n])=>norm(n)===key);
+}
+function newPaymentCategory(name,service=''){
+ const match=newPaymentPreset(name,service)||newPaymentPreset('',known(service||name)?.name);
+ return match?.[1]||infer(name,service);
+}
 const catOf=x=>Object.hasOwn(categories,x.category)?x.category:infer(x.name,x.service);
 
 
@@ -1899,6 +1912,11 @@ function phraseDraft(r,today){
   candidate.correction={...candidate.correction,custom:false};
  }
  if(r.sequence&&r.sequence.index!==0&&r.dayOnly){candidate.due='';candidate.dayHint=0}
+ const preset=newPaymentPreset(candidate.name,candidate.service);
+ if(preset){
+  if(!candidate.service)candidate.service=preset[0];
+  candidate.category=preset[1];
+ }
  return candidate;
 }
 function asDrafts(text,today,suggestions=null){
@@ -2063,6 +2081,15 @@ const howMany=new RegExp('\\b(\\d+|'+Object.keys(countWords).join('|')+')\\s+(?:
 const asCount=s=>countWords[s]??Number(s);
 const lateRe=/\b(?:ya\s+)?(?:(?:se\s+)?me\s+|se\s+)?(?:vencio|vencieron|vencid[ao]s?|en mora|atrasad[oa]s?|paso la fecha|paso el plazo|me atrase)\b/;
 const isPast=s=>!(/\b(?:no|sin|aun no)\b/.test(s))&&(lateRe.test(s)||localIntent(s)==='late');
+// "Me quedan 2 de 4" es un conteo pendiente, nunca un monto o una fecha.
+const pendingFraction=/\b(?:(?:me\s+)?(?:quedan?|faltan?|restan?)|pendientes?)\s+(\d+)\s*(?:cuotas?\s+)?de\s+(?:las\s+)?(\d+)(?:\s+cuotas?)?\b/;
+function remainingPlan(s,validate=true){
+ const m=s.match(pendingFraction);
+ if(!m)return null;
+ const quantity=Number(m[1]),remainingOf=Number(m[2]);
+ if(validate&&!(quantity>=1&&quantity<=remainingOf&&remainingOf<=60))throw Error('Revisa cuántas cuotas faltan y el total del plan, entre 1 y 60.');
+ return {quantity,remainingOf};
+}
 function planInfo(s){
  const countMatch=s.match(howMany);
  const count=countMatch?asCount(countMatch[1]):0;
@@ -2077,9 +2104,9 @@ function planInfo(s){
  /\b(?:cada quince dias|quincenal(?:es|mente)?|cada quincena)\b/.test(s)?'d15':
  monthly?'m1':'';
  const wantsPlan=count>1||/\b(?:varias cuotas|en cuotas|a plazos|en pagos|varios pagos|en abonos|por partes)\b/.test(s)||interval.startsWith('d')||(/\b(?:financiad[ao]|cuotas?|abonos?|pagos?|plazos?|partes)\b/.test(s)&&localIntent(s)==='plan');
- const each=/\b(?:cada una|cada uno|cada cuota|por cuota|cada pago|por pago|cada abono|por abono|cuotas? de|pagos? de|abonos? de)\b/.test(s);
+ const each=/\b(?:cada una|cada uno|cada cuota|por cuota|cada pago|por pago|cada abono|por abono)\b|\b(?:cuotas?|pagos?|abonos?)\s+de\s*(?:(?:usd|ves|eur|bs\.?|[$€])\s*)?\d/.test(s);
  const planText=s.replace(/\bcredi total\b/g,'creditotal');
- const total=/\b(?:en total|total|dividir|repartir|repartido|dividido)\b/.test(planText)||/\d{1,9}\s*(?:[$€]|dolares|bs|usd|euros)?\s+en\s+(?:\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce)\s+cuotas\b/.test(s);
+ const total=/\b(?:en total|total|dividir|repartir|repartido|dividido)\b/.test(planText);
  return {count,interval,mode:each===total?'':each?'each':'total',wantsPlan};
 }
 function stripPlan(src){
@@ -2097,15 +2124,20 @@ function parsePlans(text,today,suggestions=null){
  const lines=[];
  for(const c of chunks){
   const s=norm(c.source);
-  if(lines.length&&!known(s)&&(/^(?:en )?(?:\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce) (cuotas?|pagos?|abonos?)\b/.test(s)||/^(?:ya vencio|ya se vencio|semanal|quincenal|(?:la )?primera |por cuota|en total|cada una|ayer|vencio |todos los meses)/.test(s)||howMany.test(norm(lines.at(-1).source))&&/^(?:[$€]?\s*[\d,.]+\s*(?:[$€]|usd|bs|dolares|bolivares)?\s*(?:en total|cada una|cada cuota|por cuota|total)?|desde |(?:el )?\d{1,2} de )/.test(s))){
+  if(lines.length&&!known(s)&&(pendingFraction.test(s)||/^(?:(?:en|son) )?(?:\d+|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|doce) (cuotas?|pagos?|abonos?)\b/.test(s)||/^(?:ya vencio|ya se vencio|semanal|quincenal|(?:la )?primera |por cuota|en total|cada una|ayer|vencio |todos los meses)/.test(s)||howMany.test(norm(lines.at(-1).source))&&/^(?:[$€]?\s*[\d,.]+\s*(?:[$€]|usd|bs|dolares|bolivares)?\s*(?:en total|cada una|cada cuota|por cuota|total)?|desde |(?:el )?\d{1,2} de )/.test(s))){
    lines.at(-1).source+=' '+c.source;
   }else lines.push(c);
  }
  const drafts=[];
  for(const c of lines){
-  const source=c.source,s=norm(source),inf=planInfo(s),past=isPast(s);
+  const source=c.source,s=norm(source),fraction=remainingPlan(s),past=isPast(s);
+  const stripped=fraction?source.replace(new RegExp(pendingFraction,'i'),' ').trim():source;
+  const inf=planInfo(norm(stripped));
+  if(fraction)inf.mode=planInfo(s).mode;
   const single=/\bcuota\s+\d+\s+de\s+\d+/.test(s);
-  let plain=inf.wantsPlan||inf.count?stripPlan(source):source;
+  let plain=inf.wantsPlan||inf.count?stripPlan(stripped):stripped;
+  if(inf.count)plain=plain.replace(/\bson\b/i,' ').trim();
+  if(!plain)plain='pago';
   if(past)plain=plain.replace(/(?:ya\s+)?(?:(?:se\s+)?me\s+|se\s+)?(?:venci[oó]|vencieron|vencid[ao]s?|en mora|atrasad[oa]s?|pas[oó] la fecha|pas[oó] el plazo|me atras[eé])/i,' ').trim()||'pago';
   const r=phraseDraft(interpret(plain,today,today.slice(0,7),[{...c,source:plain}])[0],today);
   r.source=source;
@@ -2115,7 +2147,10 @@ function parsePlans(text,today,suggestions=null){
    if(r.due&&r.due>=today){r.due='';r.dayHint=0;r.monthHint=''}
    if(!r.due&&r.monthHint&&!/\b20\d{2}\b/.test(s))r.monthHint='';
   }
-  if(inf.count===1||single){r.repeat=false;r.quantity=1}
+  if(fraction){
+   if(inf.count&&inf.count!==fraction.quantity)throw Error('Indica cuántas cuotas faltan en un solo plan.');
+   Object.assign(r,fraction,{repeat:false,basis:inf.mode,cadence:inf.interval});
+  }else if(inf.count===1||single){r.repeat=false;r.quantity=1}
   else if(inf.wantsPlan&&!single){
    r.quantity=inf.count;
    r.basis=inf.mode;r.cadence=inf.interval;r.repeat=false;
@@ -2144,14 +2179,19 @@ function expandPlans(rows){
  const result=[];
  for(const r of rows){
   if(stage(r))throw Error('Todavía hay datos por completar.');
-  if(!(r.quantity>1)){result.push(r);continue}
+  if(!(r.quantity>1)){
+   if(r.remainingOf)result.push({...r,part:r.remainingOf,name:r.name.slice(0,78)+' · '+r.remainingOf+'/'+r.remainingOf});
+   else result.push(r);
+   continue;
+  }
   const n=r.quantity,each=r.basis==='total'?Math.floor(r.cents/n):r.cents;
   if(each<1)throw Error('El total de '+r.name+' no alcanza un céntimo por cuota. Corrige el monto.');
   const every=Number(r.cadence.slice(1));
   for(let j=0;j<n;j++){
    const due=r.cadence[0]==='m'?addMonth(r.due,j*every,Number(r.due.slice(-2))):moveDay(r.due,j*every);
    if(!validDate(due))throw Error('Revisa el intervalo o la fecha de las cuotas.');
-   result.push({...r,repeat:false,name:r.name.slice(0,78)+' · '+(j+1)+'/'+n,due,cents:each+(r.basis==='total'&&j<r.cents%n?1:0),part:j+1});
+   const total=r.remainingOf||n,part=total-n+j+1;
+   result.push({...r,repeat:false,name:r.name.slice(0,78)+' · '+part+'/'+total,due,cents:each+(r.basis==='total'&&j<r.cents%n?1:0),part});
   }
  }
  if(result.length>120)throw Error('Prueba con planes más pequeños: hasta 120 cuotas por vez.');
@@ -2171,8 +2211,19 @@ function smartReply(r,value,today){
   throw Error('Elige el nombre o toca Editar para corregirlo.');
  }
  if(p==='count'||p==='repeat'){
+  const fraction=remainingPlan(s);
+  if(fraction){
+   const rest=s.replace(pendingFraction,' ').trim(),plan=planInfo(s);
+   const patch={...fraction,repeat:false,basis:plan.mode||r.basis||'',cadence:plan.interval||r.cadence||''};
+   if(rest){
+    const detail=phraseDraft(parseDebt(stripPlan(rest),today)[0],today);
+    if(detail.cents&&r.cents&&detail.cents!==r.cents||detail.currency&&r.currency&&detail.currency!==r.currency)throw Error('El importe o la moneda no coinciden. Revisa el monto en Editar.');
+    for(const k of ['cents','currency','due','dayHint','monthHint'])if(detail[k]&&!r[k])patch[k]=detail[k];
+   }
+   return patch;
+  }
   if(p==='count'&&(/^(?:mensual|mensualidad|cada mes|siempre|sin limite|todos los meses)$/.test(s)||intent==='monthly'&&!/\d/.test(s)))return {quantity:1,repeat:true};
-  if(/^(?:no|una|una sola|solo una|sin cuotas|un solo pago|solo un pago)$/.test(s)||intent==='once')return {quantity:1,repeat:false};
+  if(/^(?:no|una|una sola|solo una|sin cuotas|un solo pago|solo un pago)$/.test(s)||intent==='once'&&!/\d/.test(s)&&!howMany.test(s))return {quantity:1,repeat:false};
   if(p==='repeat'&&intent==='monthly')return {repeat:true};
   if(p==='repeat'&&intent==='plan'&&!/\d/.test(s))return {quantity:0,repeat:false};
   const countText=s.match(howMany)?.[1]||s.match(/^(?:son |tengo |me quedan )?(\d+|[a-z]+)$/)?.[1];
@@ -2183,6 +2234,8 @@ function smartReply(r,value,today){
    const v=stripPlan(value);
    if(s.match(howMany)&&v!=='pago'){
     const result=parseDebt(v,today)[0];
+     if(result.cents&&r.cents&&result.cents!==r.cents)throw Error('Ese importe es distinto. Usa Editar para confirmar el monto correcto.');
+     if(result.currency&&r.currency&&result.currency!==r.currency)throw Error('Revisa la moneda en Editar antes de continuar.');
     if(result.cents&&!r.cents)patch.cents=result.cents;
     if(result.currency&&!r.currency)patch.currency=result.currency;
     if(result.due&&!r.due&&result.dayOnly===0)patch.due=result.due;
@@ -2194,6 +2247,11 @@ function smartReply(r,value,today){
   if(p==='count')throw Error('Escribe cuántas cuotas quedan, por ejemplo 3, o elige un pago mensual.');
  }
  if(p==='basis'){
+  if(howMany.test(s)&&planInfo(s).mode==='each'){
+   const detail=parseDebt(stripPlan(value),today)[0];
+   if(planInfo(s).count!==r.quantity||detail.cents&&detail.cents!==r.cents||detail.currency&&detail.currency!==r.currency)throw Error('Los datos no coinciden. Revisa las cuotas y el monto en Editar.');
+   return {basis:'each'};
+  }
   if(/\b(total|todo|deuda completa|dividir|repartir|completo)\b/.test(s))return {basis:'total'};
   if(/\b(cada|por cuota|por pago|individual|una cuota|por cada)\b/.test(s))return {basis:'each'};
   throw Error('Elige si el monto es el total o el valor de cada cuota.');
@@ -2208,6 +2266,12 @@ function smartReply(r,value,today){
   if(isPast(s)&&!r.past)return smartReply({...r,past:true},value.replace(/(?:ya )?(?:se )?venci[oó]/i,''),today);
   if(r.past&&(/^(?:hoy|manana|pasado manana)$/.test(s)))throw Error('Elige la fecha anterior a hoy en la que venció.');
  }
+ if(p==='amount'&&howMany.test(s)){
+  const info=planInfo(s);
+  if(r.quantity>1&&r.quantity!==info.count)throw Error('La cantidad de cuotas cambió. Revisa el número en Editar.');
+  const amount=replyTo(r,stripPlan(value),today);
+  return {...amount,quantity:info.count,repeat:false,basis:info.mode||r.basis||'',cadence:info.interval||r.cadence||''};
+ }
  const updated=replyTo(r,value,today);
  if(p==='amount'&&r.quantity>1){
   const detail=planInfo(s);
@@ -2218,7 +2282,7 @@ function smartReply(r,value,today){
   if(validDate(old))updated.due=old;
  }
  if(r.past&&updated.due&&updated.due>=today)throw Error('Elige la fecha anterior a hoy en la que venció.');
- if(p==='name'&&['shopping','loans'].includes(updated.category)&&updated.repeat==null)updated.quantity=0;
+ if(p==='name'&&['shopping','loans'].includes(updated.category)&&updated.repeat==null&&updated.quantity==null)updated.quantity=0;
  return updated;
 }
 
@@ -2510,6 +2574,8 @@ const keepTyped=c=>'Usar «'+esc(c.typed)+'»';
 function suggestInput(form,fieldName,category){
  const input=form.elements[fieldName];
  if(!input)return;
+ const selection=category&&form.elements[category];
+ if(selection)selection.addEventListener('change',()=>selection.dataset.chosen='1');
  const box=document.createElement('div');
  box.className='spellhint';box.setAttribute('aria-live','polite');
  input.closest('label').after(box);
@@ -2522,7 +2588,7 @@ function suggestInput(form,fieldName,category){
   box.innerHTML='<span class="msg">¿Quisiste decir <b>'+esc(p.name)+'</b>?</span><button type="button">Usar '+esc(p.name)+'</button>';
   box.querySelector('button').onclick=()=>{
    input.value=p.name;input.dispatchEvent(new Event('input',{bubbles:true}));
-   if(category&&form.elements[category]?.value==='other')form.elements[category].value=p.category;
+   if(selection&&selection.value==='other'&&!selection.dataset.chosen)selection.value=newPaymentCategory(p.name);
    input.focus();
   };
  };
@@ -2553,13 +2619,9 @@ function showNameSuggestions(text,box){
 
 
 // Entry points: provider picker, manual entry and a local, review-before-save composer.
-// These defaults apply only when choosing a manual shortcut. Keep the assistant
-// directory and the fallback categories of older records unchanged.
+// Comparte las sugerencias de alta con Nubi. No cambia registros guardados.
 const manualDirectory=(()=>{
- const shortcuts=[
-  ['Krece','loans'],['Ubii','loans'],['Creditotal','loans'],
-  ['Cashea','shopping'],['Damasco','shopping']
- ];
+ const shortcuts=paymentShortcuts;
  const byName=new Map(directory.map(v=>[norm(v.name),v]));
  const first=shortcuts.map(([name,category])=>{
   const key=norm(name),provider=byName.get(key);
@@ -2715,7 +2777,7 @@ function reviewRows(rows,story,month,engine=''){
     const r=rows[i],raw=asWritten(r);
     form.elements['name'+i].value=raw.name;
     form.elements['service'+i].value=raw.service;
-    if(form.elements['category'+i].value===r.category)form.elements['category'+i].value=raw.category;
+    if(!form.elements['category'+i].dataset.chosen&&form.elements['category'+i].value===r.category)form.elements['category'+i].value=raw.category;
     r.correction=null;
    }
    update();
@@ -2786,7 +2848,7 @@ function guide(rows,story,month,engine=''){
   const when=d=>apply({due:d,dayHint:0,monthHint:'',implicit:false});
   const moneyLabel=r.cents?(r.currency?money(r.cents,r.currency):(hidden?'••••':fmt(r.cents))):'';
   const prefix=r.service&&norm(r.name)!==norm(r.service)?r.service+' · ':'';
-  const info=[moneyLabel,r.due?date(r.due,true):r.dayHint?'Día '+r.dayHint:'',r.quantity>1?r.quantity+' cuotas'+(r.basis==='total'?' · Total':r.basis==='each'?' · Cada una':''):r.repeat===true?'Mensual':r.repeat===false&&r.quantity!==0?'Una vez':''].filter(Boolean);
+  const info=[moneyLabel,r.due?date(r.due,true):r.dayHint?'Día '+r.dayHint:'',r.quantity>1?(r.remainingOf?r.quantity+' pendientes de '+r.remainingOf:r.quantity+' cuotas')+(r.basis==='total'?' · Total':r.basis==='each'?' · Cada una':''):r.repeat===true?'Mensual':r.repeat===false&&r.quantity!==0?'Una vez':''].filter(Boolean);
   let prompt='',options='',placeholder='',explain='',extra='';
   const multiple=rows.length>1;
   const pendingCount=rows.filter(x=>!x.currency).length;
@@ -2808,8 +2870,8 @@ function guide(rows,story,month,engine=''){
   }else if(phase==='name'){
    prompt=r.category==='streaming'?'¿Qué servicio de streaming es?':'¿A quién debes este pago?';
    placeholder='Servicio, empresa o nombre';
-   const candidates=directory.filter(p=>p.category===r.category&&r.category!=='other').slice(0,5);
-   for(const p of candidates)options+=option(esc(p.name),()=>apply({service:p.name,name:p.name,category:p.category}));
+   const candidates=manualDirectory.filter(p=>p.category===r.category&&r.category!=='other').slice(0,5);
+   for(const p of candidates)options+=option(esc(p.name),()=>apply({service:p.name,name:p.name,category:p.category,...(r.quantity==null&&r.repeat==null&&['shopping','loans'].includes(p.category)?{quantity:0}:{})}));
    explain='Puedes añadir el monto en la misma respuesta.';
   }else if(phase==='count'){
    prompt='¿Cuántas cuotas te quedan por pagar?';
@@ -2818,8 +2880,8 @@ function guide(rows,story,month,engine=''){
    placeholder='Ej.: 5 o 5 cuotas de $12';
    explain='Cuenta solo los pagos que faltan. Si es una suscripción, elige «Cada mes, sin límite».';
   }else if(phase==='basis'){
-   prompt='¿Qué representan los '+moneyLabel+'?';
-   options+=option('El total a dividir',()=>apply({basis:'total'}));
+   prompt='¿Los '+moneyLabel+' son el total '+(r.remainingOf?'pendiente ':'')+'o el monto de cada cuota?';
+   options+=option(r.remainingOf?'El total pendiente a dividir':'El total a dividir',()=>apply({basis:'total'}));
    options+=option('Cada cuota',()=>apply({basis:'each'}));
    placeholder='El total o cada cuota';
    explain='Verás el monto exacto de las '+r.quantity+' cuotas antes de guardar.';
@@ -2844,7 +2906,7 @@ function guide(rows,story,month,engine=''){
    }
    if(pendingCount>1)extra='<label class="switch applymany"><input type="checkbox" id="manyCurrencies">Usar esta moneda en los '+pendingCount+' pagos sin moneda</label>';
   }else if(phase==='date'){
-   prompt=r.past?(r.quantity>1?'¿Cuándo venció la primera cuota pendiente?':'¿Cuándo venció?'):r.monthHint?'¿Qué día de '+monthTitle(r.monthHint)+'?':r.quantity>1?'¿Cuándo vence la primera cuota?':r.repeat?'¿Cuándo es el primer pago?':'¿Cuándo vence?';
+   prompt=r.past?(r.quantity>1?'¿Cuándo venció la primera cuota pendiente?':'¿Cuándo venció?'):r.monthHint?'¿Qué día de '+monthTitle(r.monthHint)+'?':r.remainingOf?'¿Cuándo vence la próxima cuota pendiente?':r.quantity>1?'¿Cuándo vence la primera cuota?':r.repeat?'¿Cuándo es el primer pago?':'¿Cuándo vence?';
    placeholder=r.monthHint?'Escribe el día':'Ej.: el 22 o el 22/01/2027';
    if(r.past){
     options+=option('Ayer<small>'+date(moveDay(today,-1),true)+'</small>',()=>when(moveDay(today,-1)));
@@ -2927,7 +2989,7 @@ function editDraft(r,apply,back){
   const name=v.name.trim(),service=v.service.trim(),cents=parseAmount(v.amount);
   if(!safeAlias(name)||!safeAlias(service))throw Error('Usa solo el nombre o un alias.');
   if(v.amount.trim()&&!cents)throw Error('Revisa el monto. Por ejemplo, 14,50.');
-  apply({name,service,correction:null,category:v.category,cents,currency:v.currency,due:v.due,repeat:r.quantity>1?false:[null,true,false][Number(v.frequency)],quantity:r.quantity>1?Number(v.quantity):v.frequency==='0'?r.quantity:1,basis:v.basis||'',past:v.due?false:r.past,method:alias(v.method),dayHint:v.due?0:r.dayHint,monthHint:v.due?'':r.monthHint});return false;
+  apply({name,service,correction:null,category:v.category,cents,currency:v.currency,due:v.due,repeat:r.quantity>1?false:[null,true,false][Number(v.frequency)],quantity:r.quantity>1?Number(v.quantity):v.frequency==='0'?r.quantity:1,basis:v.basis||'',remainingOf:r.quantity>1&&Number(v.quantity)!==r.quantity?undefined:r.remainingOf,past:v.due?false:r.past,method:alias(v.method),dayHint:v.due?0:r.dayHint,monthHint:v.due?'':r.monthHint});return false;
  });
  for(const key of ['name','service'])suggestInput(form,key,'category');
  $('#cancelEdit').onclick=back;
@@ -3692,7 +3754,7 @@ function edit(x,preset){
  if(!x&&!preset){
   let changed=false;
   form.elements.category.onchange=()=>changed=true;
-  form.elements.name.oninput=form.elements.service.oninput=()=>{if(!changed)form.elements.category.value=infer(form.elements.name.value,form.elements.service.value)};
+  form.elements.name.oninput=form.elements.service.oninput=()=>{if(!changed)form.elements.category.value=newPaymentCategory(form.elements.name.value,form.elements.service.value)};
  }
  for(const key of ['name','service'])suggestInput(form,key,'category');
  if(x)$('#fields [data-act="delete"]').onclick=()=>reviewAction('eraseOne',x);
@@ -3809,6 +3871,8 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListe
 //   la barra solo muestra lo que él responde.
 // - Nunca se envían la agenda, las cuotas, el respaldo ni texto de dinero: eso se resuelve aquí.
 //   La conversación no se guarda; el historial enviado son los últimos 4 turnos de esta pestaña.
+// - Cuatro acciones locales (agregar un pago, qué vence, revisar cuentas, organizar cuotas)
+//   reutilizan «Cuéntame qué debes» y «Plan con mi dinero» con la agenda del teléfono.
 // - El borrador no sale del teléfono: la nubecita reacciona a la escritura solo con un evento local.
 // - Fondo del chat (Claro por defecto, Oscuro o una foto de la galería): la foto se prepara aquí
 //   (hasta 2560 px, buena calidad), se encuadra con zoom y velo, y se guarda solo en este teléfono
@@ -3817,7 +3881,7 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListe
 if(typeof nubiApi!=='string'||!nubiApi||!document.querySelector('header #theme'))return;
 const q=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
-const finanzas=/\b(?:deudas?|debo|debe|cuotas?|abonos?|credito|crédito|prestamos?|préstamos?|saldo|tasa|intereses|gastos?|presupuesto|registr[ao]s?|pagos?|pagar|pague|transfiere|transferencia|tarjetas?|d[oó]lares|bol[ií]vares|usd|eur|bs|krece|cashea|quincena|sueldo|dinero|plata|banco)\b|[$€]\s*\d|\d\s*(?:[$€]|ves\b|bs\b)/i;
+const finanzas=/\b(?:deudas?|debo|debe|cuotas?|abonos?|credito|crédito|prestamos?|préstamos?|saldo|tasa|intereses|gastos?|presupuesto|registr[ao]s?|pagos?|pagar|pague|transfiere|transferencia|tarjetas?|d[oó]lares|bol[ií]vares|usd|eur|bs|krece|crese|krese|cashea|ubii|ubi|credi\s*total|damasco|quincena|sueldo|dinero|plata|banco)\b|[$€]\s*\d|\d\s*(?:[$€]|ves\b|bs\b)/i;
 const privado=/(?:[0-9]{7,}|(?:\d[ ().-]*){12,}|@|https?:|(?:^|\s)(?:pin|cvv|cvc|clave|token|contraseña|api_key|iban)\b)/i;
 const AVISO='v9:nubi-aviso';
 let aceptoAhora=false;   // por si el navegador no deja guardar
@@ -3907,7 +3971,7 @@ function burbuja(texto,quien='nubi',extra=''){
  log.append(b);abajo();return b;
 }
 function local(texto){
- return burbuja(texto,'nb-local','<span class="nb-acts"><button type="button" class="secondary" data-act="money-plan">Plan con mi dinero</button><button type="button" class="secondary" data-act="catalog">Añadir cuota</button></span>');
+ return burbuja(texto,'nb-local',chips());
 }
 const reloj=iso=>{
  const f=new Date(iso),hoy=new Date(),man=new Date();man.setDate(hoy.getDate()+1);
@@ -4017,7 +4081,11 @@ async function enviar(texto){
  if(!texto||pendiente)return;
  log.querySelector('.nb-ideas')?.remove();
  burbuja(texto,'yo');
- if(finanzas.test(texto))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Usa estas opciones:');
+ // Los flujos de dinero y las cuatro acciones se resuelven aquí: nunca llegan al Worker.
+ if(flujo)return seguirFlujo(texto);
+ const intento=intencion(texto);
+ if(intento)return accion(intento,texto);
+ if(finanzas.test(texto)||remainingPlan(plano(texto),false)||(/\d/.test(texto)&&typedProvider(plano(texto))))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Elige qué hacemos:');
  if(privado.test(texto))return burbuja('No envié ese mensaje: parece tener datos privados (números largos, correos, enlaces o claves).','aviso');
  if(!aceptado())return puerta();
  if(!sesion&&!await iniciar())return;
@@ -4030,6 +4098,222 @@ async function enviar(texto){
   if(uso.restantes===0)return burbuja('Se acabó el cupo compartido de Nubi por hoy.'+sigue+' Nubi vuelve '+reloj(uso.renueva),'aviso');
  }
  hablar(texto);
+}
+
+// ── Finanzas en el teléfono ─────────────────────────────────────────────────────────────────
+// Las cuatro acciones y sus flujos se resuelven aquí, con la agenda local y las mismas piezas de
+// la app («Cuéntame qué debes», el plan de MoneyPlan). Nada de esto viaja al Worker ni cuenta
+// en los cupos; la charla general sigue aparte (su historial solo guarda turnos de la nube).
+const ACCIONES=[['pago','Quiero agregar un pago'],['semana','¿Qué vence esta semana?'],['cuentas','Quiero revisar mis cuentas'],['plan','Ayúdame a organizar mis cuotas']];
+let flujo=null;   // null, {tipo:'pago'} o {tipo:'plan',paso,...}
+const plano=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const chips=()=>'<span class="nb-acts">'+ACCIONES.map(([k,t])=>'<button type="button" class="secondary" data-nb="'+k+'">'+esc(t)+'</button>').join('')+'</span>';
+const botones=lista=>'<span class="nb-acts">'+lista.map(([attr,v,t])=>'<button type="button" class="secondary" '+attr+'="'+v+'">'+esc(t)+'</button>').join('')+'</span>';
+const cancelar=['data-nb','salir','Cancelar'];
+const verAgenda=['data-act','agenda','Ver agenda'];
+const nubi=(texto,extra='')=>{const b=burbuja(texto,'nubi nb-fin',extra);b.dataset.local='1';return b};
+const montos=rows=>{const t=totals(rows);return ['USD','VES','EUR'].filter(c=>t[c]).map(c=>money(t[c],c)).join(' y ')};
+const cuando=d=>d===today?'hoy':d===moveDay(today,1)?'mañana':date(d);
+const linea=x=>'• '+x.name+(x.service&&!plano(x.name).includes(plano(x.service))?' ('+x.service+')':'')+' · '+money(x.cents,x.currency)+' · '+(x.due<today?'venció el '+date(x.due):'vence '+cuando(x.due));
+const sinAgenda=()=>nubi('Todavía no tienes pagos en tu agenda. Empecemos por el primero: dime qué debes y te armo un borrador.',botones([['data-nb','pago','Quiero agregar un pago']]));
+
+function intencion(t){
+ const s=plano(t);
+ if(/\b(organiz\w*|ordena\w*)\b.*\bcuotas?\b|plan con mi dinero|\bme alcanza\b|\bque alcanzo\b/.test(s))return 'plan';
+ if(/\b(que|cuales?)\b.*\bvencen?\b|\bvencimientos?\b.*\bsemana\b|\bvence(n)? (esta|la) semana\b/.test(s))return 'semana';
+ if(/\b(revisar|ver|como van|resumen de)\b.*\bmis cuentas\b|\bmis cuentas\b|\bcuanto debo\b/.test(s))return 'cuentas';
+ if(/\b(agregar|anadir|anotar|registrar|apuntar)\b.*\b(pago|cuota|deuda)s?\b/.test(s))return 'pago';
+ if(/^\s*(debo|le debo|tengo que pagar|me toca pagar)\b/.test(s))return 'pago';
+ if(!/[¿?]/.test(s)&&!/\b(?:pague|pagado|borra|elimina|paga|transfiere|cuanto|como|por que)\b/.test(s)&&
+    (remainingPlan(s,false)||howMany.test(s)||(/\d/.test(s)&&/\b(?:krece|crese|krese|cashea|ubii|credi\s*total|damasco)\b/.test(s))))return 'pago';
+ return '';
+}
+function accion(tipo,texto=''){
+ flujo=null;
+ if(tipo==='salir')return nubi('Listo, lo dejé. No cambié nada en tu agenda.');
+ if(tipo==='semana')return semana();
+ if(tipo==='cuentas')return cuentas();
+ if(tipo==='plan')return iniciarPlan();
+ if(tipo==='pago'){
+  // «Quiero agregar un pago» abre el paso; si ya viene el pago («Debo $8 de Krece»), se arma de una vez.
+  if(texto&&/\d|\$|bs\b|€/i.test(texto))return iniciarPago(texto);
+  flujo={tipo:'pago'};
+  return nubi('Cuéntame qué debes con tus palabras, por ejemplo «Debo $8 de Krece el 17». Te pregunto solo lo que falte y nada se guarda hasta que lo revises y confirmes.',botones([['data-act','catalog','Añadir a mano'],cancelar]));
+ }
+}
+function seguirFlujo(texto){
+ if(/^(cancelar|cancela|salir|descartar)$/i.test(texto.trim()))return accion('salir');
+ if(flujo.tipo==='pago')return iniciarPago(texto);
+ if(flujo.tipo==='plan')return seguirPlan(texto);
+}
+
+// 1) Agregar un pago: se reutiliza «Cuéntame qué debes» (guide → revisión → confirmación).
+function iniciarPago(texto){
+ try{checkText(texto)}catch(e){flujo={tipo:'pago'};return burbuja(e.message,'aviso')}
+ let rows=[];try{rows=parsePlans(texto,today)}catch(e){flujo={tipo:'pago'};return nubi(e.message,botones([cancelar]))}
+ if(!rows.length){flujo={tipo:'pago'};return nubi('No encontré un pago en eso. Prueba con el nombre, el monto y la fecha, por ejemplo «Debo $8 de Krece el 17».',botones([cancelar]))}
+ flujo=null;
+ const antes=new Set(data.records.map(x=>x.id)),copia=JSON.stringify(data.records);
+ nubi('Te armé un borrador. Te pregunto solo lo que falte y nada se guarda hasta que lo revises y confirmes.');
+ const alCerrar=()=>{
+  if(sheet.open)return sheet.addEventListener('close',alCerrar,{once:true});
+  if(JSON.stringify(data.records)===copia)return nubi('No guardé nada: tu agenda quedó igual.',botones([['data-nb','pago','Intentar de nuevo']]));
+  const nuevos=data.records.filter(x=>!antes.has(x.id)).sort(dateOrder);
+  nubi(nuevos.length?'Guardé '+(nuevos.length===1?'este pago':nuevos.length+' pagos')+' en tu agenda:\n'+nuevos.slice(0,6).map(linea).join('\n')+(nuevos.length>6?'\n…':''):'Actualicé tu agenda.',botones([verAgenda]));
+ };
+ try{guide(rows,texto,today.slice(0,7));sheet.addEventListener('close',alCerrar,{once:true})}
+ catch(e){nubi('No pude abrir el borrador: '+e.message)}
+}
+
+// 2) ¿Qué vence esta semana? Hoy y los 6 días siguientes, con los vencidos aparte.
+function semana(){
+ if(!data.records.length)return sinAgenda();
+ const fin=moveDay(today,6),pend=data.records.filter(pending).sort(dateOrder);
+ const esta=pend.filter(x=>x.due>=today&&x.due<=fin),atras=pend.filter(x=>x.due<today);
+ let t;
+ if(!esta.length){const prox=pend.find(x=>x.due>fin);t='Entre hoy y el '+date(fin)+' no vence ningún pago.'+(prox?'\nEl siguiente es:\n'+linea(prox):'')}
+ else t='Entre hoy y el '+date(fin)+' '+(esta.length===1?'vence 1 pago':'vencen '+esta.length+' pagos')+':\n'+esta.map(linea).join('\n')+'\nTotal: '+montos(esta)+(Object.keys(totals(esta)).length>1?' (cada moneda por separado).':'.');
+ if(atras.length)t+='\n\nAdemás tienes '+(atras.length===1?'1 pago vencido':atras.length+' pagos vencidos')+' por '+montos(atras)+'.';
+ return nubi(t,botones([verAgenda,['data-nb','plan','Organizar mis cuotas']]));
+}
+
+// 3) Revisar mis cuentas: resumen de la agenda local.
+function cuentas(){
+ if(!data.records.length)return sinAgenda();
+ const pend=data.records.filter(pending).sort(dateOrder),atras=pend.filter(x=>x.due<today);
+ const revisar=data.records.filter(x=>x.review&&!x.paidAt),mes=data.records.filter(x=>x.paidAt&&x.paidAt.slice(0,7)===today.slice(0,7));
+ const prox=pend.find(x=>x.due>=today);
+ const t=['Así está tu agenda en este teléfono:',
+  '• Pendientes: '+(pend.length?pend.length+' por '+montos(pend):'ninguno'),
+  '• Vencidos: '+(atras.length?atras.length+' por '+montos(atras):'ninguno'),
+  prox?'• Próximo: '+linea(prox).slice(2):'',
+  '• Pagados este mes: '+(mes.length?mes.length+' por '+montos(mes):'ninguno'),
+  revisar.length?'• Por revisar: '+revisar.length:'',
+  Object.keys(totals(pend)).length>1?'Cada moneda va por separado; no convierto entre ellas.':''].filter(Boolean).join('\n');
+ return nubi(t,botones([verAgenda,['data-act','history','Ver historial'],['data-nb','plan','Organizar mis cuotas']]));
+}
+
+// 4) Organizar mis cuotas: «Plan con mi dinero» en el chat. Saldo → cobro → esenciales → cálculo
+//    determinista con MoneyPlan.simulate, una moneda a la vez y sin préstamos ni intereses.
+const MONEDAS={USD:'dólares',VES:'bolívares',EUR:'euros'};
+function etiqueta(s){
+ if(/\$|\busd\b|\bdolar/.test(s))return 'USD';
+ if(/€|\beur\b|\beuros?\b/.test(s))return 'EUR';
+ if(/\bbs\b|\bbs\.|\d\s*bs\b|\bves\b|\bbolivar/.test(s))return 'VES';
+ return '';
+}
+// «$50 y 1.200 Bs» → {USD:5000,VES:120000}. Sin moneda: se usa la indicada o se pregunta.
+function leerMontos(texto,label,defecto=''){
+ const s=plano(texto);
+ if(/prest|credito|adelanto|me van a dar|me van a pagar|me deben|cuando cobre|por cobrar/.test(s))throw Error('Cuento solo el dinero que ya tienes. No uso préstamos ni dinero por llegar como efectivo.');
+ const salida={},sin=[];
+ for(let p of s.split(/\s+y\s+|\s*\+\s*|;|\n/).map(x=>x.trim()).filter(Boolean)){
+  p=p.replace(/(\d)\.(\d{3})(?!\d)/g,'$1$2').replace(/^(?:tengo|me quedan?|cuento con|dispongo de|aparto|apartar|necesito|unos|como)\s+/,'').replace(/\s+(?:en efectivo|disponibles?|para esenciales)$/,'');
+  const c=etiqueta(p)||defecto;
+  if(!c){sin.push(p);continue}
+  const n=MoneyPlan.amount(p,c,label,false,true);
+  salida[c]=(salida[c]||0)+n;
+ }
+ return {salida,sin};
+}
+function leerFecha(texto){
+ const s=plano(texto).trim();
+ if(/\bpasado manana\b/.test(s))return moveDay(today,2);
+ if(/\bmanana\b/.test(s))return moveDay(today,1);
+ if(/\bhoy\b/.test(s))return today;
+ const mesNombre=m=>{const k=monthNames.findIndex(n=>n.startsWith(m.slice(0,3)));return k<0?0:k+1};
+ const m=s.match(/(\d{1,2})(?:\s*(?:[\/.-]|de)\s*(\d{1,2}|[a-z]{3,}))?(?:\s*(?:[\/.-]|de|del)\s*(\d{4}|\d{2}))?/);
+ if(!m)return '';
+ const dia=Number(m[1]),mes=m[2]?(/^\d/.test(m[2])?Number(m[2]):mesNombre(m[2])):0;
+ if(m[2]&&!mes)return '';
+ let anio=m[3]?Number(m[3].length===2?'20'+m[3]:m[3]):Number(today.slice(0,4));
+ let f=mes?anio+'-'+z2(mes)+'-'+z2(dia):today.slice(0,8)+z2(dia);
+ if(!mes&&(!validDate(f)||f<today)){const sig=addMonth(today,1,1);f=sig.slice(0,8)+z2(dia)}
+ if(mes&&!m[3]&&f<today)f=(anio+1)+f.slice(4);
+ return validDate(f)?f:'';
+}
+function iniciarPlan(){
+ if(!data.records.length)return sinAgenda();
+ if(!data.records.some(pending))return nubi('No tienes pagos pendientes en tu agenda, así que no hay cuotas que organizar.',botones([['data-nb','pago','Quiero agregar un pago']]));
+ flujo={tipo:'plan',paso:'saldo'};
+ nubi('Organicemos tus cuotas con tu dinero, aquí en el teléfono.\nPrimero: ¿cuánto dinero tienes hoy para pagar? Por ejemplo «$50» o «$50 y 1.200 Bs». Cuento solo lo que ya tienes, no préstamos ni dinero por llegar.',botones([cancelar]));
+}
+function preguntarCobro(){
+ flujo.paso='cobro';
+ const sug=moveDay(period(today,data.paydayOverrides)[1],1);
+ nubi('¿Cuándo cobras la próxima vez? Cuento los pagos que vencen antes de ese día.',botones([['data-nbfecha',sug,'El '+date(sug)+' (tu próxima quincena)'],['data-nbfecha',moveDay(today,7),'En una semana'],cancelar]));
+}
+function seguirPlan(texto){
+ const f=flujo;
+ try{
+  if(f.paso==='moneda'){
+   const c=etiqueta(plano(texto))||(/dolar/.test(plano(texto))?'USD':'');
+   if(c&&!/\d/.test(texto))return seguirPlanMoneda(f.texto,c);
+   f.paso='saldo';
+  }
+  if(f.paso==='saldo'){
+   const usadas=[...new Set(data.records.filter(pending).map(x=>x.currency))];
+   const {salida,sin}=leerMontos(texto,'Tu dinero',usadas.length===1?usadas[0]:'');
+   if(sin.length){f.paso='moneda';f.texto=texto;return nubi('¿En qué moneda están esos '+sin.join(', ')+'?',botones([['data-nbmoneda','USD','$ dólares'],['data-nbmoneda','VES','Bs. bolívares'],['data-nbmoneda','EUR','€ euros'],cancelar]))}
+   if(!Object.keys(salida).length)throw Error('Escribe cuánto tienes, por ejemplo «$50».');
+   f.cash=salida;return preguntarCobro();
+  }
+  if(f.paso==='cobro'){
+   const d=leerFecha(texto);
+   if(!d||d<today)throw Error('No entendí la fecha. Escribe el día, por ejemplo «el 30» o «30/12».');
+   f.cobro=d;f.until=d===today?today:moveDay(d,-1);f.paso='esenciales';
+   const lista=Object.keys(f.cash).map(c=>unit[c].trim()).join(' y ');
+   return nubi('¿Cuánto necesitas apartar hasta el '+date(d)+' para esenciales (comida, transporte, servicios)? Escribe 0 si nada'+(Object.keys(f.cash).length>1?', con su moneda ('+lista+')':'')+'.',botones([['data-nbcero','1','Nada, 0'],cancelar]));
+  }
+  if(f.paso==='esenciales'){
+   const solo=Object.keys(f.cash).length===1?Object.keys(f.cash)[0]:'';
+   const {salida,sin}=leerMontos(texto,'Esenciales',solo);
+   if(sin.length&&!sin.every(x=>/^0+(?:[.,]0+)?$/.test(x)))throw Error('Indica la moneda de cada monto, por ejemplo «$20 y 500 Bs».');
+   for(const c of Object.keys(salida))if(!f.cash[c])throw Error('No me diste saldo en '+MONEDAS[c]+'. Escribe los esenciales en la moneda de tu dinero.');
+   f.esenciales=salida;flujo=null;
+   return explicarPlan(f);
+  }
+ }catch(e){return burbuja(e.message,'aviso')}
+}
+function explicarPlan(f){
+ const partes=[],fuera=[];
+ for(const c of ['USD','VES','EUR'].filter(c=>f.cash[c]!==undefined)){
+  const r=MoneyPlan.simulate(data.records,{start:today,until:f.until,currency:c,cash:f.cash[c],reserve:0,expenses:f.esenciales[c]||0,choices:new Map()});
+  const m=n=>money(n,c),cubre=[],falta=[];
+  let queda=f.cash[c]-r.spent;
+  for(const a of r.allocations){if(a.assigned){cubre.push(a);queda-=a.assigned}else falta.push({...a,faltan:a.cents-queda})}
+  const t=['En '+MONEDAS[c]+':'];
+  t.push('Tienes '+m(f.cash[c])+(r.spent?' y apartas '+m(r.spent)+' para esenciales':'')+'.');
+  if(r.missingExpenses)t.push('Tus esenciales ('+m(f.esenciales[c])+') superan lo que tienes: faltan '+m(r.missingExpenses)+'. No queda dinero para pagos.');
+  else t.push('Quedan '+m(f.cash[c]-r.spent)+' para pagos.');
+  if(!r.allocations.length)t.push('No tienes pagos en '+MONEDAS[c]+' que venzan antes del '+date(f.cobro)+'.');
+  if(cubre.length)t.push('Alcanza para:\n'+cubre.map(linea).join('\n'));
+  if(falta.length)t.push('Queda pendiente:\n'+falta.map(x=>linea(x)+' (faltan '+m(Math.max(0,x.faltan))+')').join('\n')+'\nPor qué: cubro los pagos en orden de vencimiento y, al llegar a '+(falta.length===1?'ese':'esos')+', ya no alcanzaba el dinero que quedaba.');
+  t.push(r.missingExpenses?'':'Te quedarían libres '+m(r.remaining)+'.');
+  if(r.future.length)t.push('Después de tu cobro '+(r.future.length===1?'vence 1 pago':'vencen '+r.future.length+' pagos')+' por '+m(r.future.reduce((n,x)=>n+x.cents,0))+'; no entran en este plan.');
+  partes.push(t.filter(Boolean).join('\n'));
+ }
+ // Monedas con vencimientos antes del cobro sin saldo indicado: se nombran aparte, sin convertir.
+ const otras=data.records.filter(x=>pending(x)&&!f.cash[x.currency]&&x.due<=f.until);
+ const tOtras=totals(otras);for(const [c,n] of ['USD','VES','EUR'].filter(c=>tOtras[c]).map(c=>[c,tOtras[c]]))fuera.push('En '+MONEDAS[c]+' '+(k=>k===1?'vence 1 pago':'vencen '+k+' pagos')(otras.filter(x=>x.currency===c).length)+' por '+money(n,c)+' antes de tu cobro. No me diste saldo en '+MONEDAS[c]+' y no convierto monedas, así que no los incluí.');
+ const revisar=data.records.filter(x=>x.review&&!x.paidAt).length;
+ if(revisar)fuera.push('Hay '+revisar+' '+(revisar===1?'registro':'registros')+' por revisar que no cuento.');
+ nubi('Tu plan hasta el '+date(f.until)+' (cobras el '+date(f.cobro)+'):\n\n'+partes.concat(fuera).join('\n\n')+'\n\nEs solo una simulación en tu teléfono: no pago ni marco nada, no sumo monedas distintas y no calculo intereses.',
+  botones([['data-act','money-plan','Ver plan detallado'],verAgenda,['data-nb','plan','Empezar de nuevo']]));
+}
+// Botones de los flujos (las acciones de la app con data-act siguen al manejador general).
+log.addEventListener('click',e=>{
+ const b=e.target.closest('[data-nb],[data-nbfecha],[data-nbmoneda],[data-nbcero]');if(!b||pendiente)return;
+ log.querySelector('.nb-ideas')?.remove();
+ burbuja(b.textContent,'yo');
+ if(b.dataset.nb)return accion(b.dataset.nb);
+ if(!flujo||flujo.tipo!=='plan')return;
+ if(b.dataset.nbfecha){flujo.paso='cobro';return seguirPlan(b.dataset.nbfecha.split('-').reverse().join('/'))}
+ if(b.dataset.nbmoneda){const t=flujo.texto;flujo.paso='moneda';return seguirPlanMoneda(t,b.dataset.nbmoneda)}
+ if(b.dataset.nbcero)return seguirPlan('0');
+});
+function seguirPlanMoneda(texto,c){
+ try{const {salida}=leerMontos(texto,'Tu dinero',c);flujo.cash=salida;preguntarCobro()}catch(e){burbuja(e.message,'aviso')}
 }
 
 // ── Fondo del chat (solo en este teléfono) ─────────────────────────────────────────────────
@@ -4176,14 +4460,12 @@ function ajustar(){
  const v=visualViewport;if(!v||!caja.open)return;
  alFinal(()=>{caja.style.setProperty('--nb-h',v.height+'px');caja.style.setProperty('--nb-top',v.offsetTop+'px')});
 }
-const IDEAS=['Cuéntame un dato curioso','Ayúdame a escribir un mensaje amable','Dame una idea para cenar hoy'];
 entrada.onclick=()=>{
  caja.showModal();document.documentElement.classList.add('nb-open');ajustar();pintarUso();cargarFondo();
  if(!log.children.length){
-  burbuja('¡Hola! Soy Nubi. Puedo conversar contigo de lo que quieras. Las cuentas de dinero las hago aquí, sin enviarlas.');
-  const ideas=document.createElement('div');ideas.className='nb-ideas';ideas.setAttribute('aria-label','Ideas para empezar');
-  ideas.innerHTML=IDEAS.map(t=>'<button type="button">'+esc(t)+'</button>').join('');
-  ideas.onclick=e=>{const b=e.target.closest('button');if(b)enviar(b.textContent)};
+  burbuja('¡Hola! Soy Nubi. Te ayudo con tus pagos aquí en el teléfono, sin enviarlos a la nube. También podemos conversar de lo que quieras.');
+  const ideas=document.createElement('div');ideas.className='nb-ideas';ideas.setAttribute('aria-label','Qué puedo hacer');
+  ideas.innerHTML=ACCIONES.map(([k,t])=>'<button type="button" data-nb="'+k+'">'+esc(t)+'</button>').join('');
   log.append(ideas);
  }
  // El aviso aparece solo la primera vez; después, la sesión anónima se pide al abrir.
@@ -4195,7 +4477,7 @@ caja.addEventListener('cancel',e=>{
  else if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}
  else if(!panelAj.hidden){e.preventDefault();verAjustes(false);botonAj.focus()}
 });
-caja.addEventListener('close',()=>{pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
+caja.addEventListener('close',()=>{flujo=null;pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
 // Los botones de la app (plan, añadir cuota) cierran Nubi y siguen al manejador general.
 caja.addEventListener('click',e=>{
  if(e.target.closest('[data-act]'))caja.close();
