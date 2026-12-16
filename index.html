@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-7">
+<meta name="al-dia-shell" content="v9-astra-8">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -1028,13 +1028,16 @@ dialog.nubi::backdrop{background:#0b1e1a80}
 .nb-use{display:grid;gap:5px;justify-items:start;min-height:44px;padding:7px 11px;border-radius:14px;border:1px solid var(--line2);background:var(--soft);color:var(--ink);font:600 12px/1.1 inherit;cursor:pointer}
 .nb-meter{display:block;width:78px;height:6px;border-radius:9px;background:var(--line);overflow:hidden}
 .nb-meter i{display:block;height:100%;width:0;border-radius:inherit;background:var(--accent);transition:width .45s var(--curve)}
-.nb-use[data-nivel=bajo] .nb-meter i{background:var(--warn)}
+.nb-meter.comun{height:3px;margin-top:-2px;opacity:.75}
+.nb-meter.comun i{background:var(--quiet)}
+.nb-use[data-nivel=bajo] .nb-meter.tuyo i{background:var(--warn)}
 .nb-usepanel{position:absolute;right:0;top:calc(100% + 6px);z-index:3;width:min(292px,calc(100vw - 24px));padding:14px 15px;border-radius:16px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);box-shadow:var(--pop);font-size:14px;text-align:left}
 .nb-usepanel h3{margin:0 0 9px;font-size:15px}
+.nb-usepanel h4{margin:10px 0 5px;font-size:13px;color:var(--ink)}
 .nb-usepanel dl{display:grid;grid-template-columns:1fr auto;gap:6px 14px;margin:0}
 .nb-usepanel dt{color:var(--quiet)}.nb-usepanel dd{margin:0;text-align:right;font-weight:600}
 .nb-usepanel p{margin:10px 0 0;color:var(--quiet);font-size:13px;line-height:1.35}
-.nb-usepanel .nb-nd{color:var(--ink);margin-top:0}
+.nb-usepanel .nb-nd{color:var(--ink);margin:0 0 4px}
 /* Nubecita aprobada: la misma imagen en capas (cara, boca y estrella) con recortes. */
 .nb-avatar{position:relative;width:84px;aspect-ratio:1;margin:-4px 0 -8px}
 .nb-pose{position:absolute;inset:0;transition:transform .35s var(--curve)}
@@ -3672,9 +3675,11 @@ document.addEventListener('pointerdown',placeLight,{passive:true});
 if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListener('pointermove',placeLight,{passive:true});
 
 // Nubi dentro de Al día: conversación general con Workers AI a través del Worker aislado.
-// - La app sigue sin cuenta. Solo el chat en la nube se activa con el código privado, que se
-//   cambia por una sesión corta guardada en la memoria de esta pestaña (sin cookies ni
-//   almacenamiento). Al recargar hay que activarlo otra vez.
+// - Beta pública limitada: sin cuenta ni código. La primera vez se muestra un aviso y, solo al
+//   pulsar «Empezar», se pide una sesión anónima corta que vive en la memoria de esta pestaña
+//   (sin cookies). En el teléfono solo se recuerda que el aviso se aceptó (v9:nubi-aviso).
+// - Los límites (5 mensajes al día por conexión, tope compartido, ráfagas) los aplica el servidor;
+//   la barra solo muestra lo que él responde.
 // - Nunca se envían la agenda, las cuotas, el respaldo ni texto de dinero: eso se resuelve aquí.
 //   La conversación no se guarda; el historial enviado son los últimos 4 turnos de esta pestaña.
 // - El borrador no sale del teléfono: la nubecita reacciona a la escritura solo con un evento local.
@@ -3684,7 +3689,10 @@ const q=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const finanzas=/\b(?:deudas?|debo|debe|cuotas?|abonos?|credito|crédito|prestamos?|préstamos?|saldo|tasa|intereses|gastos?|presupuesto|registr[ao]s?|pagos?|pagar|pague|transfiere|transferencia|tarjetas?|d[oó]lares|bol[ií]vares|usd|eur|bs|krece|cashea|quincena|sueldo|dinero|plata|banco)\b|[$€]\s*\d|\d\s*(?:[$€]|ves\b|bs\b)/i;
 const privado=/(?:[0-9]{7,}|(?:\d[ ().-]*){12,}|@|https?:|(?:^|\s)(?:pin|cvv|cvc|clave|token|contraseña|api_key|iban)\b)/i;
-let sesion=null,historial=[],pendiente=null,uso=null,mirar=0,sonrisa=0;
+const AVISO='v9:nubi-aviso';
+let aceptoAhora=false;   // por si el navegador no deja guardar
+const aceptado=()=>{if(aceptoAhora)return true;try{return localStorage.getItem(AVISO)==='1'}catch{return false}};
+let sesion=null,historial=[],pendiente=null,uso=null,mirar=0,sonrisa=0,iniciando=null;
 
 const entrada=document.createElement('button');
 entrada.type='button';entrada.className='round nubi-entry';entrada.id='nubiOpen';
@@ -3697,10 +3705,10 @@ caja.id='nubi';caja.className='nubi';caja.setAttribute('aria-labelledby','nbTitl
 caja.innerHTML=`<div class="nb-top">
  <button type="button" class="round nb-close" aria-label="Cerrar Nubi">✕</button>
  <div class="nb-avatar" role="img" aria-label="Nubi, la nubecita de Al día"><div class="nb-pose"><span class="nb-face"></span><span class="nb-smile"></span><span class="nb-star"></span></div></div>
- <div class="nb-usewrap"><button type="button" class="nb-use" aria-expanded="false" aria-controls="nbUso"><span>Uso de Nubi</span><span class="nb-meter" aria-hidden="true"><i></i></span></button>
+ <div class="nb-usewrap"><button type="button" class="nb-use" aria-expanded="false" aria-controls="nbUso"><span>Uso de Nubi</span><span class="nb-meter tuyo" aria-hidden="true"><i></i></span><span class="nb-meter comun" aria-hidden="true"><i></i></span></button>
  <div class="nb-usepanel" id="nbUso" hidden></div></div>
 </div>
-<h2 class="nb-title" id="nbTitle">Nubi <small id="nbEstado">Sin activar</small></h2>
+<h2 class="nb-title" id="nbTitle">Nubi <small id="nbEstado">Beta en la nube</small></h2>
 <div class="nb-body" id="nbLog" role="log" aria-live="polite" aria-relevant="additions"></div>
 <form class="nb-compose" id="nbForm" autocomplete="off">
  <textarea id="nbInput" rows="1" maxlength="500" placeholder="Escribe a Nubi…" aria-label="Mensaje para Nubi" enterkeyhint="send"></textarea>
@@ -3716,7 +3724,7 @@ const botonUso=caja.querySelector('.nb-use'),panelUso=caja.querySelector('#nbUso
 function estado(e){
  caja.dataset.estado=e;
  caja.querySelector('#nbSend').hidden=e==='esperando';caja.querySelector('#nbStop').hidden=e!=='esperando';
- caja.querySelector('#nbEstado').textContent=e==='esperando'?'Pensando…':sesion?'En la nube · activa':'Sin activar';
+ caja.querySelector('#nbEstado').textContent=e==='esperando'?'Pensando…':sesion?'Beta en la nube · activa':'Beta en la nube';
  log.setAttribute('aria-busy',String(e==='esperando'));
 }
 function quieta(){
@@ -3737,16 +3745,21 @@ const reloj=iso=>{
  const h=f.toLocaleTimeString('es-VE',{hour:'numeric',minute:'2-digit'});
  return f.toDateString()===hoy.toDateString()?'hoy a las '+h:f.toDateString()===man.toDateString()?'mañana a las '+h:f.toLocaleString('es-VE',{dateStyle:'medium',timeStyle:'short'});
 };
+const fin=v=>Number.isFinite(v);
+const renovado=()=>!uso||new Date(uso.renueva)<=new Date();
 function pintarUso(){
- const ok=uso&&Number.isFinite(uso.usados)&&Number.isFinite(uso.tope);
- const barra=botonUso.querySelector('i');
- barra.style.width=ok?Math.min(100,uso.usados/uso.tope*100)+'%':'0';
- botonUso.dataset.nivel=!ok?'nd':uso.restantes<=Math.ceil(uso.tope*.1)?'bajo':'ok';
- botonUso.setAttribute('aria-label',ok?'Uso de Nubi: '+uso.usados+' de '+uso.tope+' mensajes usados hoy, quedan '+uso.restantes:'Uso de Nubi: no disponible');
- panelUso.innerHTML='<h3>Uso de Nubi hoy</h3>'+(ok?
-  '<dl><dt>Mensajes usados</dt><dd>'+uso.usados+'</dd><dt>Restantes</dt><dd>'+uso.restantes+'</dd><dt>Tope compartido</dt><dd>'+uso.tope+' al día</dd><dt>Se renueva</dt><dd>'+esc(reloj(uso.renueva))+'</dd></dl>':
-  '<p class="nb-nd"><b>No disponible.</b> '+(sesion?'No pude consultar el contador en este momento.':'Activa Nubi con tu código para consultarlo.')+'</p>')+
-  '<p>Cuenta mensajes de Nubi compartidos por todas las personas de esta prueba. No son créditos ni neuronas de Cloudflare.</p>';
+ const ok=uso&&fin(uso.usados)&&fin(uso.tope)&&fin(uso.personal?.usados)&&fin(uso.personal?.tope);
+ const [tuyo,comun]=botonUso.querySelectorAll('i');
+ tuyo.style.width=ok?Math.min(100,uso.personal.usados/uso.personal.tope*100)+'%':'0';
+ comun.style.width=ok?Math.min(100,uso.usados/uso.tope*100)+'%':'0';
+ botonUso.dataset.nivel=!ok?'nd':uso.pausada||uso.nube==='pausa'||!uso.personal.restantes||!uso.restantes?'bajo':'ok';
+ botonUso.setAttribute('aria-label',ok?'Uso de Nubi: tus mensajes hoy '+uso.personal.usados+' de '+uso.personal.tope+', quedan '+uso.personal.restantes+'. Cupo compartido '+uso.usados+' de '+uso.tope+', quedan '+uso.restantes:'Uso de Nubi: no disponible');
+ const estadoNube=!ok?'':uso.nube==='pausa'?'<p class="nb-nd"><b>Nubi en la nube está en pausa.</b> La agenda y las cuotas siguen funcionando.</p>':uso.pausada?'<p class="nb-nd"><b>En pausa en esta conexión</b> hasta la renovación, por demasiados mensajes seguidos.</p>':'';
+ panelUso.innerHTML='<h3>Uso de Nubi hoy</h3>'+(ok?estadoNube+
+  '<h4>Tus mensajes</h4><dl><dt>Usados</dt><dd>'+uso.personal.usados+' de '+uso.personal.tope+'</dd><dt>Restantes</dt><dd>'+uso.personal.restantes+'</dd></dl>'+
+  '<h4>Cupo compartido de la beta</h4><dl><dt>Usados</dt><dd>'+uso.usados+' de '+uso.tope+'</dd><dt>Restantes</dt><dd>'+uso.restantes+'</dd><dt>Se renuevan</dt><dd>'+esc(reloj(uso.renueva))+'</dd></dl>':
+  '<p class="nb-nd"><b>No disponible.</b> '+(aceptado()?'No pude consultar el contador en este momento.':'Pulsa «Empezar» para consultarlo.')+'</p>')+
+  '<p>Tu límite se cuenta por conexión a internet: si compartes wifi o la red de tu operadora con otras personas, pueden compartirlo.</p><p>Son mensajes de Nubi, no créditos ni neuronas de Cloudflare.</p>';
 }
 function verUso(abrir){
  const a=abrir??panelUso.hidden;
@@ -3764,34 +3777,38 @@ async function consultarUso(){
  }catch{uso=null}
  pintarUso();
 }
-function puerta(motivo=''){
- if(log.querySelector('.nb-gate'))return log.querySelector('.nb-gate input').focus();
- const g=document.createElement('form');
- g.className='nb-gate';g.autocomplete='off';
- g.innerHTML=(motivo?'<p class="nb-aviso">'+esc(motivo)+'</p>':'')+
-  '<h3>Antes de activar Nubi en la nube</h3><ul><li>Lo que escribas en esta conversación general viaja a Cloudflare (Workers AI) para que Nubi responda. No pegues datos privados, claves ni datos bancarios.</li>'+
-  '<li>Tu agenda, tus cuotas, tu respaldo y los cálculos se quedan en este teléfono y no se envían.</li><li>La conversación no se guarda. Al cerrar o recargar la app, se borra.</li></ul>'+
-  '<label>Código de acceso de la prueba<input type="password" name="codigo" maxlength="80" autocomplete="off" required></label>'+
-  '<p class="nb-err" role="alert"></p><button class="primary" type="submit">Activar Nubi</button>';
- log.append(g);abajo();
- g.onsubmit=async e=>{
-  e.preventDefault();
-  const err=g.querySelector('.nb-err'),boton=g.querySelector('button');
-  boton.disabled=true;err.textContent='';
+// Pide una sesión anónima. Solo se llama después de aceptar el aviso.
+function iniciar(){
+ if(!aceptado())return Promise.resolve(false);
+ return iniciando??=(async()=>{
   try{
-   const r=await fetch(nubiApi+'/api/sesion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({codigo:g.codigo.value}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+   const r=await fetch(nubiApi+'/api/sesion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acepto:true}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
    const d=await r.json().catch(()=>({}));
-   if(r.ok&&typeof d.token==='string'){
-    sesion=d.token;g.remove();estado('listo');
-    burbuja('¡Listo! Ya puedes conversar conmigo. Recuerda: no pegues datos privados.');
-    await consultarUso();input.focus();
-   }else err.textContent=r.status===429?'Demasiados intentos. Espera un minuto.':r.status===401?'Código incorrecto.':'No pude activar Nubi ahora.';
-  }catch{err.textContent='Sin conexión con Nubi. Revisa internet e inténtalo otra vez.'}
-  finally{g.codigo.value='';boton.disabled=false}
- };
- g.querySelector('input').focus();
+   if(r.ok&&typeof d.token==='string'){sesion=d.token;estado('listo');await consultarUso();return true}
+   burbuja(r.status===503&&d.error==='pausa'?'Nubi en la nube está en pausa por ahora. La agenda, las cuotas y el plan siguen funcionando.':r.status===429?'Demasiados intentos seguidos. Espera un minuto.':'No pude conectar con Nubi ahora. Inténtalo en un rato.','aviso');
+  }catch{burbuja('Sin conexión con Nubi. Revisa internet e inténtalo otra vez.','aviso')}
+  return false;
+ })().finally(()=>{iniciando=null});
 }
-async function hablar(texto){
+function puerta(){
+ if(log.querySelector('.nb-gate'))return log.querySelector('.nb-gate button').focus();
+ const g=document.createElement('div');
+ g.className='nb-gate';
+ g.innerHTML='<h3>Nubi en la nube (beta)</h3><ul><li>Lo que escribas en esta charla general viaja a Cloudflare (Workers AI) para que Nubi responda. No pegues datos privados, claves ni datos bancarios.</li>'+
+  '<li>Tu agenda, tus cuotas, tu respaldo y los cálculos se quedan en este teléfono.</li><li>Beta limitada: unos pocos mensajes al día por conexión y un cupo diario compartido. La conversación no se guarda.</li></ul>'+
+  '<button class="primary" type="button">Empezar</button>';
+ log.append(g);abajo();
+ const boton=g.querySelector('button');
+ boton.onclick=async()=>{
+  boton.disabled=true;
+  aceptoAhora=true;try{localStorage.setItem(AVISO,'1')}catch{}
+  if(await iniciar()){g.remove();burbuja('¡Listo! Ya puedes conversar conmigo. Recuerda: no pegues datos privados.');input.focus()}
+  else boton.disabled=false;
+ };
+ boton.focus();
+}
+async function hablar(texto,reintento=true){
+ let otra=false;
  const ctrl=new AbortController();pendiente=ctrl;
  const tiempo=setTimeout(()=>ctrl.abort('tiempo'),60000);
  estado('esperando');
@@ -3809,8 +3826,12 @@ async function hablar(texto){
   }
   const d=(()=>{try{return JSON.parse(cuerpo)}catch{return {}}})();
   if(d.uso)uso=d.uso;
-  if(r.status===401){sesion=null;historial=[];uso=null;puerta('La sesión de Nubi terminó. Escribe el código otra vez.')}
-  else if(r.status===429&&d.error==='agotado')burbuja('Se acabó el cupo de Nubi por hoy ('+(uso?.tope??120)+' mensajes compartidos). La agenda, las cuotas y el plan siguen funcionando. Nubi vuelve '+(uso?reloj(uso.renueva):'mañana'),'aviso');
+  // La sesión anónima caducó: se pide otra y se reintenta una vez (el aviso ya se aceptó).
+  if(r.status===401){sesion=null;otra=reintento;if(!otra)burbuja('No pude renovar la sesión de Nubi. Inténtalo otra vez.','aviso')}
+  else if(r.status===429&&d.error==='personal')burbuja('Ya usaste tus '+(uso?.personal?.tope??5)+' mensajes de hoy en esta conexión. La agenda, las cuotas y el plan siguen funcionando. Nubi vuelve '+(uso?reloj(uso.renueva):'mañana'),'aviso');
+  else if(r.status===429&&d.error==='agotado')burbuja('Se acabó el cupo compartido de Nubi por hoy ('+(uso?.tope??120)+' mensajes para toda la beta). La agenda, las cuotas y el plan siguen funcionando. Nubi vuelve '+(uso?reloj(uso.renueva):'mañana'),'aviso');
+  else if(r.status===403&&d.error==='pausa_red')burbuja('Pausé Nubi en la nube para esta conexión hasta la renovación, por demasiados mensajes seguidos. La agenda, las cuotas y el plan siguen funcionando.','aviso');
+  else if(r.status===503&&d.error==='pausa')burbuja('Nubi en la nube está en pausa por ahora. La agenda, las cuotas y el plan siguen funcionando.','aviso');
   else if(r.status===429)burbuja('Vas muy rápido. Espera un minuto y vuelve a escribir.','aviso');
   else if(r.status===422&&d.error==='app')local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube.');
   else if(r.status===422)burbuja('No envié ese mensaje: parece tener datos privados o es muy largo.','aviso');
@@ -3821,15 +3842,24 @@ async function hablar(texto){
   if(ctrl.signal.aborted&&ctrl.signal.reason!=='tiempo')burbuja('Detuviste la respuesta.','aviso');
   else burbuja('Sin conexión con Nubi. Revisa internet e inténtalo otra vez.','aviso');
  }finally{clearTimeout(tiempo);if(pendiente===ctrl)pendiente=null;estado('listo');if(!avatar.classList.contains('sonrie'))quieta()}
+ if(otra&&caja.open&&await iniciar())return hablar(texto,false);
 }
-function enviar(texto){
+async function enviar(texto){
  texto=texto.trim();
  if(!texto||pendiente)return;
  burbuja(texto,'yo');
  if(finanzas.test(texto))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Usa estas opciones:');
  if(privado.test(texto))return burbuja('No envié ese mensaje: parece tener datos privados (números largos, correos, enlaces o claves).','aviso');
- if(!sesion)return puerta('Activa Nubi para conversar en la nube.');
- if(uso&&uso.restantes===0&&new Date(uso.renueva)>new Date())return burbuja('Se acabó el cupo de Nubi por hoy. La agenda, las cuotas y el plan siguen funcionando. Nubi vuelve '+reloj(uso.renueva),'aviso');
+ if(!aceptado())return puerta();
+ if(!sesion&&!await iniciar())return;
+ // Si el servidor ya dijo que no queda cupo, no se envía nada hasta la renovación.
+ if(!renovado()){
+  const sigue=' La agenda, las cuotas y el plan siguen funcionando.';
+  if(uso.nube==='pausa')return burbuja('Nubi en la nube está en pausa por ahora.'+sigue,'aviso');
+  if(uso.pausada)return burbuja('Nubi en la nube está en pausa en esta conexión hasta la renovación.'+sigue,'aviso');
+  if(uso.personal?.restantes===0)return burbuja('Ya usaste tus '+uso.personal.tope+' mensajes de hoy en esta conexión.'+sigue+' Nubi vuelve '+reloj(uso.renueva),'aviso');
+  if(uso.restantes===0)return burbuja('Se acabó el cupo compartido de Nubi por hoy.'+sigue+' Nubi vuelve '+reloj(uso.renueva),'aviso');
+ }
  hablar(texto);
 }
 
@@ -3840,8 +3870,9 @@ function ajustar(){
 }
 entrada.onclick=()=>{
  caja.showModal();document.documentElement.classList.add('nb-open');ajustar();pintarUso();
- if(!log.children.length){burbuja('¡Hola! Soy Nubi. Puedo conversar contigo de lo que quieras. Las cuentas de dinero las hago aquí, sin enviarlas.');if(!sesion)puerta()}
- if(sesion)consultarUso();
+ if(!log.children.length)burbuja('¡Hola! Soy Nubi. Puedo conversar contigo de lo que quieras. Las cuentas de dinero las hago aquí, sin enviarlas.');
+ // El aviso aparece solo la primera vez; después, la sesión anónima se pide al abrir.
+ if(!aceptado())puerta();else if(sesion)consultarUso();else iniciar();
 };
 caja.querySelector('.nb-close').onclick=()=>caja.close();
 caja.addEventListener('cancel',e=>{if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}});

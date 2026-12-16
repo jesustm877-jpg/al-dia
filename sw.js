@@ -1,5 +1,5 @@
 'use strict';
-const REV='v9-astra-7';
+const REV='v9-astra-8';
 const PREFIX='al-dia-astra-'+self.registration.scope+'-';
 const CACHE=PREFIX+REV;
 const ROOT=new URL(self.registration.scope);
