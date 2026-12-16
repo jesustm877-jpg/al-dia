@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data:;connect-src 'none';form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-2">
+<meta name="al-dia-shell" content="v9-astra-3">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -952,6 +952,35 @@ button:active:not(:disabled){transition-duration:.08s}
 .welcome .intro>.link[data-act=demo]{margin-left:20px}
 @media(max-width:340px){.welcome .intro>.link[data-act=demo]{margin-left:0;display:flex;margin-inline:auto}}
 @media(min-width:860px){.welcome .intro>.link[data-act=demo]{margin-left:0;margin-top:0}}
+
+/* One opening per document. The dashboard is active throughout. */
+#brandIntro{display:none;pointer-events:none;user-select:none}
+@media(prefers-reduced-motion:no-preference){
+ #brandIntro{
+  --logo:clamp(76px,20vmin,102px);
+  position:fixed;inset:0;z-index:12;display:grid;place-items:center;
+  background:var(--bg);color:var(--ink);
+  animation:adIntroExit 1.3s ease-in-out both;
+ }
+ #brandIntro>*{grid-area:1/1;pointer-events:none}
+ #brandIntro svg{
+  width:var(--logo);height:var(--logo);
+  filter:drop-shadow(0 10px 16px #063d371f);
+  animation:adIntroMark 1.3s cubic-bezier(.2,.72,.23,1) both;
+ }
+ #brandIntro span{
+  font-size:clamp(2rem,8vmin,2.6rem);font-weight:700;letter-spacing:-.06em;line-height:1.12;
+  margin-top:calc(var(--logo) + 6px);
+  animation:adIntroName .4s .39s cubic-bezier(.17,.72,.21,1) both;
+ }
+ @keyframes adIntroMark{
+  0%{opacity:0;transform:translateY(12px) scale(.89)}
+  20%{opacity:1;transform:translateY(0) scale(1)}
+  53%,100%{opacity:1;transform:translateY(-30px) scale(1)}
+ }
+ @keyframes adIntroName{from{opacity:0;transform:translateY(13px)}to{opacity:1;transform:none}}
+ @keyframes adIntroExit{0%,76%{opacity:1}100%{opacity:0;visibility:hidden}}
+}
 </style>
 </head>
 <body>
@@ -1974,7 +2003,7 @@ function smartReply(r,value,today){
 
 
 const $=q=>document.querySelector(q), sheet=$('#sheet'), form=$('#form');
-let data={version:1,records:[],paydayOverrides:{}},today=now(),view='home',filter='pending',hidden=false,blocked=false,promptEvent,saveAction,timer;
+let data={version:1,records:[],paydayOverrides:{}},today=now(),view='home',filter='pending',hidden=false,blocked=false,saveAction,timer;
 const esc=s=>String(s).replace(/[&<>"']/g,k=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[k]));
 const glyphs={home:'M3 9l9-7 9 7v11a1 1 0 01-1 1h-5v-8H9v8H4a1 1 0 01-1-1Z',agenda:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M8 3v4m8-4v4M3 10h18m-13 5h1m4 0h2',history:'M3 11a9 9 0 1 1 2 7M3 5v6h6m3-4v6l3 2',more:'M5 6h14M5 12h14M5 18h14',add:'M12 4v16M4 12h16',chev:'M9 5l7 7-7 7',eye:'M2 12q10-16 20 0Q12 28 2 12ZM9 12a3 3 0 1 0 6 0 3 3 0 1 0-6 0',closed:'M3 3l18 18m-4-4q-8 6-15-5l4-5m4-2q7-1 12 7l-2 3',imp:'M12 16V3m-5 5 5-5 5 5M4 14v6h16v-6',exp:'M12 3v12m-5-5 5 5 5-5M4 14v6h16v-6',check:'M5 12l5 5 9-10',phone:'M7 2h10q2 0 2 2v16q0 2-2 2H7q-2 0-2-2V4q0-2 2-2M11 18h2',lock:'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3m-4 5v2',repeat:'M4 10V6h15l-3-3M20 14v4H5l3 3M16 9l3-3M8 15l-3 3'};
 const ic=(name,n=21)=>'<svg aria-hidden="true" fill="none" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="'+glyphs[name]+'"/></svg>';
@@ -2074,7 +2103,7 @@ function welcome(){
  '<div class="intro"><h2>Organiza tus pagos</h2><p>Escribe lo que debes y consulta tus cuotas por fecha o categoría.</p>'+
  action('assist','Cuéntame qué debes','primary','chat')+action('catalog','Añadir a mano','secondary','add')+
  link('imp',ic('imp',18)+' Cargar mi respaldo')+link('demo',ic('play',18)+' Ver cómo funciona')+'<small>'+ic('lock',15)+' Sin cuenta. Tus datos se quedan en este navegador.</small>'+
- link('install',ic('phone',17)+' Instalar la app')+'</div></div>';
+ '</div></div>';
 }
 function coverDue(open){
  // Show the next actual due date, including future periods. If all are late, show the oldest.
@@ -2135,15 +2164,118 @@ function render(){
  else if(view==='home')html=home(s);
  else if(view==='history')html='<div class="topline"><h1>Historial</h1></div>'+(s.paid.length?'<p class="meta">Total registrado · <b>'+sum(s.paid)+'</b></p>'+groups(s.paid,true,false)+'<p class="muted">Toca la marca para deshacer un pago.</p>':empty('Aún no hay pagos','Los pagos que marques aparecerán aquí con su fecha y método.'));
  else if(view==='agenda')html=agenda(s);
- else html='<div class="stack"><h1>Más opciones</h1><h2>Apariencia</h2>'+segment('theme',{light:'Claro',dark:'Oscuro'},theme)+'<div class="panel">'+setting('customize','image','Perfil y fondo','Elige fotos para tu perfil y tu saldo.',4)+setting('install','phone','Instalar la app','En el teléfono o en tu PC.')+setting('demo','play','Ver cómo funciona','Un recorrido de 40 segundos con datos ficticios.',1)+setting('cycle','agenda','Fechas de cobro','Ajusta el segundo cobro por mes.',1)+setting('exp','exp','Descargar respaldo','Guarda todos los pagos en un archivo JSON.',3)+setting('imp','imp','Cargar mi respaldo','Recupera un registro guardado.',2)+'</div><h2>Acciones rápidas</h2><div class="panel">'+setting('bulk','check','Pagué todo','Solo esta quincena y los atrasos.')+setting('clear','remove','Borrar todo','Todos los registros, incluido el historial.',3)+'</div><h2>Privacidad</h2><p class="plain">Solo se guarda en este navegador. Si cambias de dispositivo o borras sus datos, necesitarás el respaldo. El archivo no está cifrado. Guárdalo en privado.</p><p class="plain">El asistente usa modelos locales para reconocer servicios, categorías y errores de escritura. Puedes conservar el nombre que escribiste. Las fechas y los montos se extraen con reglas, y tú confirmas lo que se guarda.'+(privateAssistant?.notice||'')+'</p><p class="plain">Al día no se conecta a bancos ni a proveedores. No hace pagos ni manda avisos. Al abrir la app se generan las mensualidades hasta el mes siguiente.</p></div>';
+ else html='<div class="stack"><h1>Más opciones</h1><h2>Apariencia</h2>'+segment('theme',{light:'Claro',dark:'Oscuro'},theme)+'<div class="panel">'+setting('customize','image','Perfil y fondo','Elige fotos para tu perfil y tu saldo.',4)+setting('demo','play','Ver cómo funciona','Un recorrido de 40 segundos con datos ficticios.',1)+setting('cycle','agenda','Fechas de cobro','Ajusta el segundo cobro por mes.',1)+setting('exp','exp','Descargar respaldo','Guarda todos los pagos en un archivo JSON.',3)+setting('imp','imp','Cargar mi respaldo','Recupera un registro guardado.',2)+'</div><h2>Acciones rápidas</h2><div class="panel">'+setting('bulk','check','Pagué todo','Solo esta quincena y los atrasos.')+setting('clear','remove','Borrar todo','Todos los registros, incluido el historial.',3)+'</div><h2>Privacidad</h2><p class="plain">Solo se guarda en este navegador. Si cambias de dispositivo o borras sus datos, necesitarás el respaldo. El archivo no está cifrado. Guárdalo en privado.</p><p class="plain">El asistente usa modelos locales para reconocer servicios, categorías y errores de escritura. Puedes conservar el nombre que escribiste. Las fechas y los montos se extraen con reglas, y tú confirmas lo que se guarda.'+(privateAssistant?.notice||'')+'</p><p class="plain">Al día no se conecta a bancos ni a proveedores. No hace pagos ni manda avisos. Al abrir la app se generan las mensualidades hasta el mes siguiente.</p></div>';
  if(temporary)html='<p class="temporary">Vista temporal. Tu navegador no permite guardar aquí. Descarga un respaldo en Más antes de cerrar.</p>'+html;
- if(location.protocol!=='https:'&&location.hostname!=='localhost'){
-  html=html.replace(link('install',ic('phone',17)+' Instalar la app'),'').replace(setting('install','phone','Instalar la app','En el teléfono o en tu PC.'),'');
- }
  $('#app').innerHTML=(undoState&&!blocked?undoPanel():'')+html;
  updateLook();
+ appInstall.sync();
 }
 
+
+// Install controls reflect this document's live browser offer. No persistent install flag.
+const appInstall=(()=>{
+ const modes=['standalone','minimal-ui','window-controls-overlay','fullscreen']
+  .map(mode=>matchMedia('(display-mode: '+mode+')'));
+ let offered=null,installedHere=false,prompting=false;
+ const inApp=()=>navigator.standalone===true||modes.some(m=>m.matches);
+ function iosSafari(){
+  const ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  return ios&&/Version\/[\d.]+.*Safari\//.test(ua)&&!/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+ }
+ function available(){
+  if(!isSecureContext||!/^https?:$/.test(location.protocol)||!document.querySelector('link[rel="manifest"]'))return '';
+  if(installedHere||inApp()||prompting)return '';
+  if(offered)return 'native';
+  return iosSafari()?'guide':'';
+ }
+ // Update just the entry, so an asynchronous browser event never resets a form or list.
+ function sync(){
+  const kind=available();
+  const old=$('#app [data-act="install"]');
+  if(kind!=='guide'&&sheet.open&&$('#iosInstallGuide'))sheet.close();
+  if(old&&old.dataset.kind===kind)return;
+  old?.remove();
+  if(!kind)return;
+  const title=kind==='guide'?'Cómo añadir a Inicio':'Instalar la app';
+  const welcome=$('#app .welcome .intro');
+  const demo=$('#app .setting[data-act="demo"]');
+  if(welcome)welcome.insertAdjacentHTML('beforeend',link('install',ic('phone',17)+' '+title));
+  else if(demo)demo.insertAdjacentHTML('beforebegin',setting('install','phone',title,kind==='guide'?'Guía para Safari.':'En este dispositivo.'));
+  const entry=$('#app [data-act="install"]');
+  if(entry)entry.dataset.kind=kind;
+ }
+ function installed(){
+  installedHere=true;
+  offered=null;
+  sync();
+ }
+ window.addEventListener('appinstalled',installed);
+ window.addEventListener('beforeinstallprompt',event=>{
+  if(typeof event.prompt!=='function')return;
+  event.preventDefault();
+  if(installedHere||inApp())return;
+  offered=event;
+  sync();
+ });
+ function changeMode(){
+  if(inApp())offered=null;
+  sync();
+ }
+ for(const mode of modes){
+  if(mode.addEventListener)mode.addEventListener('change',changeMode);
+  else mode.addListener?.(changeMode);
+ }
+ window.addEventListener('pageshow',changeMode);
+ async function open(){
+  const kind=available();
+  if(kind==='guide'){
+   modal('Añadir a Inicio','<div id="iosInstallGuide"><p>En Safari, toca <b>Compartir</b> y elige <b>Agregar a Inicio</b>. Si aparece <b>Abrir como app web</b>, actívalo. Luego toca <b>Agregar</b>.</p><p class="plain">Si ya tienes el icono de Al día, ábrelo desde tu pantalla de inicio.</p></div>','Entendido',()=>true);
+   return;
+  }
+  if(kind!=='native'){sync();return}
+  const event=offered;
+  offered=null;prompting=true;
+  sync();
+  try{
+   // Must happen within the click gesture. Each event can only be used once.
+   const result=await event.prompt();
+   const choice=result??await event.userChoice;
+   if(choice?.outcome==='accepted')installed();
+  }catch{
+   if(!installedHere&&!inApp())notify('El navegador ya no ofrece la instalación.');
+  }finally{prompting=false;sync()}
+ }
+ return {sync,open};
+})();
+
+// This runs once per document, outside the dashboard's render/refresh cycle.
+(function introduceBrand(){
+ if(document.hidden||!matchMedia('(prefers-reduced-motion: no-preference)').matches)return;
+ const brand=$('header .brand'),logo=brand?.querySelector('svg');
+ if(!logo)return;
+ const intro=document.createElement('div'),name=document.createElement('span');
+ intro.id='brandIntro';
+ intro.setAttribute('aria-hidden','true');
+ intro.inert=true;
+ name.textContent=brand.textContent.trim();
+ intro.append(logo.cloneNode(true),name);
+ document.body.append(intro);
+ const events=new AbortController();
+ const finish=()=>{
+  clearTimeout(deadline);
+  events.abort();
+  intro.remove();
+ };
+ const deadline=setTimeout(finish,1550);
+ const options={signal:events.signal,capture:true,passive:true};
+ for(const type of ['pointerdown','keydown','wheel','focusin','pagehide','visibilitychange']){
+  window.addEventListener(type,finish,options);
+ }
+ for(const type of ['animationend','animationcancel']){
+  intro.addEventListener(type,e=>{if(e.target===intro)finish()},options);
+ }
+})();
 
 // Draft metadata is displayed, not persisted. Undo preserves all financial fields.
 const understood=(c,btn)=>'<div class="spellhint"><span class="msg">Entendí <b>'+esc(c.canonical)+'</b></span>'+btn+'</div>';
@@ -2194,6 +2326,21 @@ function showNameSuggestions(text,box){
 
 
 // Entry points: provider picker, manual entry and a local, review-before-save composer.
+// These defaults apply only when choosing a manual shortcut. Keep the assistant
+// directory and the fallback categories of older records unchanged.
+const manualDirectory=(()=>{
+ const shortcuts=[
+  ['Krece','loans'],['Ubii','loans'],['Creditotal','loans'],
+  ['Cashea','shopping'],['Damasco','shopping']
+ ];
+ const byName=new Map(directory.map(v=>[norm(v.name),v]));
+ const first=shortcuts.map(([name,category])=>{
+  const key=norm(name),provider=byName.get(key);
+  byName.delete(key);
+  return {...provider,name,category};
+ });
+ return first.concat([...byName.values()]);
+})();
 function catalog(){
  modal('Añadir un pago',action('assist','Cuéntame qué debes','primary','chat')+
  '<label class="find">'+ic('search',20)+'<input type="search" id="query" placeholder="Buscar un servicio o empresa" aria-label="Buscar un servicio o empresa"></label>'+
@@ -2202,10 +2349,10 @@ function catalog(){
  function show(){
   const q=norm($('#query').value);
   const hint=q&&q.length<30?typedProvider(q):null;
-  const matches=directory.filter(v=>!q||hint?.name===v.name||norm(v.name+' '+categories[v.category].label).includes(q)||v.re.test(q));
+  const matches=manualDirectory.filter(v=>!q||norm(hint?.name)===norm(v.name)||norm(v.name+' '+categories[v.category].label).includes(q)||v.re?.test(q));
   $('#suggestions').innerHTML=Object.keys(categories).map(c=>{
    const providers=matches.filter(v=>v.category===c);
-   return providers.length?'<div class="providers"><h3>'+ic(categories[c].icon,19)+categories[c].label+'</h3><div>'+providers.map(v=>'<button type="button" data-act="preset" data-preset="'+directory.indexOf(v)+'">'+esc(v.name)+'</button>').join('')+'</div></div>':'';
+   return providers.length?'<div class="providers"><h3>'+ic(categories[c].icon,19)+categories[c].label+'</h3><div>'+providers.map(v=>'<button type="button" data-act="preset" data-preset="'+manualDirectory.indexOf(v)+'">'+esc(v.name)+'</button>').join('')+'</div></div>':'';
   }).join('')||'<p class="plain">¿No aparece? Puedes añadirlo manualmente.</p>';
  }
  $('#query').oninput=show;show();
@@ -3345,12 +3492,6 @@ $('#file').onchange=async e=>{
  modal('Cargar mi respaldo','<p><b>'+next.records.length+' registros</b> encontrados.</p><p class="plain">'+(data.records.length||blocked?'Este archivo reemplazará el registro actual de este navegador.':'Se guardarán solo en este navegador.')+'</p>','Cargar registros',()=>{commit(next.records,next.paydayOverrides,true);scrollTo(0,0);notify('Respaldo cargado')});
  }catch{notify('No pude leer ese respaldo. Elige un archivo JSON de Al día.')}finally{e.target.value=''}
 };
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptEvent=e});
-async function install(){
- if(promptEvent){const e=promptEvent;promptEvent=null;await e.prompt();return}
- const installed=matchMedia('(display-mode: standalone)').matches;
- modal('Instalar Al día',installed?'<p>Ya estás usando la app instalada.</p>':'<p><b>Android</b> · En Chrome, abre el menú ⋮ y elige <b>Añadir a pantalla de inicio</b> o <b>Instalar aplicación</b>.</p><p><b>Windows 11</b> · En Edge, abre el menú ⋯ y busca <b>Aplicaciones</b> y <b>Instalar este sitio como una aplicación</b>. En Chrome puedes usar el icono de instalación en la barra de direcciones.</p><small>Usa el mismo navegador para conservar tus pagos. Para llevarlos a otro dispositivo, descarga y carga tu respaldo.</small>','Entendido',()=>true);
-}
 // The web package plays the video in place. The standalone HTML opens the MP4 kept beside it,
 // because its strict CSP and file:// origin do not allow inline media reliably.
 function openDemo(){
@@ -3374,7 +3515,7 @@ document.addEventListener('click',e=>{
  if(a==='edit'||a==='add')return edit(x);
  if(a==='catalog')return catalog();
  if(a==='assist')return assist();
- if(a==='preset')return edit(null,directory[Number(b.dataset.preset)]);
+ if(a==='preset')return edit(null,manualDirectory[Number(b.dataset.preset)]);
  if(a==='theme')return applyTheme(b.dataset.value);
  if(a==='grouping'){
   byType=b.dataset.value==='type';
@@ -3384,7 +3525,7 @@ document.addEventListener('click',e=>{
  if(a==='pay'||a==='undo')return mark(x);
  if(a==='imp')return $('#file').click();
  if(a==='exp')return exportData();
- if(a==='install')return install();
+ if(a==='install')return appInstall.open();
  if(a==='cycle')return cycle();
  if(a==='delete')return;
  activeCat='';
