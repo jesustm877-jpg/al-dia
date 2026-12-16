@@ -1,10 +1,10 @@
 'use strict';
-const REV='v9-astra-6';
+const REV='v9-astra-7';
 const PREFIX='al-dia-astra-'+self.registration.scope+'-';
 const CACHE=PREFIX+REV;
 const ROOT=new URL(self.registration.scope);
 const SHELL=new URL('./',ROOT).href;
-const assets=['manifest.webmanifest','icon-192.png','icon-512.png','mask-512.png'].map(name=>new URL(name,ROOT).href);
+const assets=['manifest.webmanifest','icon-192.png','icon-512.png','mask-512.png','nubecita.webp'].map(name=>new URL(name,ROOT).href);
 const marker='<meta name="al-dia-shell" content="'+REV+'">';
 async function isShell(response) {
   if(!response.ok || response.redirected || !response.headers.get('content-type')?.includes('text/html')) return false;
