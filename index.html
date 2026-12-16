@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-9">
+<meta name="al-dia-shell" content="v9-astra-10">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -962,85 +962,98 @@ button:active:not(:disabled){transition-duration:.08s}
 @media(max-width:340px){.welcome .intro>.link[data-act=demo]{margin-left:0;display:flex;margin-inline:auto}}
 @media(min-width:860px){.welcome .intro>.link[data-act=demo]{margin-left:0;margin-top:0}}
 
-/* Entrada de marca de la app instalada (≈1,6 s). Android pinta primero su propia pantalla de
-   arranque (el icono adaptable sobre el blanco del manifiesto); la web no puede quitarla. El
-   primer cuadro web la continúa: mismo fondo blanco, mismo centro y el símbolo dentro de un
-   círculo de 160 px (≈160 dp, el círculo de Android 12+), con el dibujo al tamaño del icono
-   adaptable. Desde ese primer cuadro todo se mueve: el círculo se encoge y gira hasta la
-   baldosa, las piezas del símbolo se separan y vuelven a su sitio, unas esferas de la paleta
-   salen despedidas y las letras se acomodan una a una. Solo transform (translate, scale, rotate)
-   y opacity, que el navegador anima aunque el arranque ocupe el hilo principal. La capa no
-   recibe toques ni foco. Con movimiento reducido se ve la marca quieta y solo se desvanece. */
+/* Entrada de marca de la app instalada (≈2,8 s). Android pinta primero su propia pantalla de
+   arranque (el icono adaptable sobre el blanco del manifiesto); la web no puede quitarla y la
+   retira en cuanto la página pinta. El primer cuadro web la continúa: mismo fondo blanco, mismo
+   centro y el símbolo dentro de un círculo de 160 px (≈160 dp, el círculo de Android 12+), con el
+   dibujo al tamaño del icono adaptable. Desde ese primer cuadro todo se mueve: el círculo se
+   encoge hasta volverse la baldosa, las piezas del símbolo se separan y vuelven a su sitio, unas
+   esferas de la paleta salen despedidas y las letras se acomodan una a una.
+   Para que nada se quede quieto en el teléfono:
+   - solo se anima transform y opacity con valores fijos (sin variables dentro de los keyframes),
+     que el compositor mueve aunque el hilo principal esté ocupado;
+   - y el código de la app no arranca hasta que termina el movimiento (ver el cargador del HTML).
+   Con movimiento reducido se ve la marca quieta y solo se desvanece. La capa no recibe toques. */
 #brandIntro{display:none}
 html.ad-launch #brandIntro{
- /* Escalas iniciales respecto al símbolo final (1,54em): círculo de 160 px, baldosa inscrita en
-    él (135 px) y dibujo a 221 px: así mide 148 px, igual que en mask-512 a 240 dp. */
- --adi-f:44px;--adi-sc:2.361;--adi-st:1.993;--adi-sg:3.262;
- --adi-t:.78s;--adi-e:cubic-bezier(.55,0,.15,1);
+ --adi-t:1.35s;--adi-e:cubic-bezier(.25,.1,.15,1);
  position:fixed;inset:0;z-index:40;display:grid;place-items:center;
  background:#fff;color:#112522;pointer-events:none;user-select:none;
  /* Por si algo fallara, un retiro automático que no depende del JavaScript. */
- animation:adiSafe 1ms 6s forwards;
+ animation:adiSafe 1ms 8s forwards;
 }
-@media(max-width:379px){html.ad-launch #brandIntro{--adi-f:40px;--adi-sc:2.597;--adi-st:2.192;--adi-sg:3.588}}
 /* La salida la da el JavaScript cuando el tablero ya está listo, con el retraso que falte para
    que la marca se haya podido leer (--adi-exit). */
 html.ad-launch #brandIntro.adi-go{
- animation:adiExit .3s var(--adi-exit,0ms) cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 6s forwards;
+ animation:adiExit .45s var(--adi-exit,0ms) cubic-bezier(.4,0,.2,1) both,adiSafe 1ms 8s forwards;
 }
 html.ad-launch #brandIntro *{pointer-events:none}
 html.ad-launch .adi-lockup{
  display:flex;align-items:center;gap:.33em;
- font-size:var(--adi-f);font-weight:700;letter-spacing:-.055em;line-height:1.1;white-space:nowrap;
+ font-size:44px;font-weight:700;letter-spacing:-.055em;line-height:1.1;white-space:nowrap;
 }
 /* 1,36em es la mitad del nombre más el espacio: el símbolo empieza en el centro de la pantalla. */
 html.ad-launch .adi-mark{
  position:relative;display:block;width:1.54em;height:1.54em;flex:none;z-index:1;
- will-change:translate;animation:adiMove var(--adi-t) var(--adi-e) both;
+ will-change:transform;animation:adiMove var(--adi-t) var(--adi-e) both;
 }
-html.ad-launch .adi-mark>*{position:absolute;inset:0;display:block;width:100%;height:100%}
-html.ad-launch .adi-bg{background:#063d37;will-change:scale,rotate,opacity}
-/* Mismo color, sin fundidos: el círculo empieza envolviendo a la baldosa y termina inscrito en
-   ella, así sus esquinas asoman poco a poco y el círculo parece convertirse en la baldosa. */
-html.ad-launch .adi-c{border-radius:50%;animation:adiShrinkC var(--adi-t) var(--adi-e) both}
-html.ad-launch .adi-s{border-radius:27.7%;animation:adiShrinkS var(--adi-t) var(--adi-e) both,adiTurn var(--adi-t) var(--adi-e) both}
-html.ad-launch .adi-p{overflow:visible;will-change:scale,rotate,translate}
-html.ad-launch .adi-arc{animation:adiShrinkG var(--adi-t) var(--adi-e) both,adiSwing var(--adi-t) ease-in-out both}
-html.ad-launch .adi-check{animation:adiShrinkG var(--adi-t) var(--adi-e) both,adiDip var(--adi-t) ease-in-out both}
-html.ad-launch .adi-spark{animation:adiShrinkG var(--adi-t) var(--adi-e) both,adiFly var(--adi-t) ease-in-out both}
+html.ad-launch .adi-mark>span,html.ad-launch .adi-q,html.ad-launch .adi-s>i{position:absolute;inset:0;display:block}
+html.ad-launch .adi-q>svg{display:block;width:100%;height:100%;overflow:visible}
+/* Escalas iniciales respecto al símbolo final (1,54em = 67,76 px): círculo de 160 px, baldosa
+   inscrita en él (135 px) y dibujo a 221 px, que mide 148 px de trazo, como mask-512 a 240 dp.
+   Mismo color y sin fundidos: el círculo termina inscrito en la baldosa y parece transformarse. */
+html.ad-launch .adi-c{background:#063d37;border-radius:50%;will-change:transform;animation:adiC var(--adi-t) var(--adi-e) both}
+html.ad-launch .adi-s{will-change:transform;animation:adiS var(--adi-t) var(--adi-e) both}
+html.ad-launch .adi-s>i{background:#063d37;border-radius:27.7%;will-change:transform;animation:adiTurn var(--adi-t) var(--adi-e) both}
+html.ad-launch .adi-p{will-change:transform;animation:adiG var(--adi-t) var(--adi-e) both}
+html.ad-launch .adi-q{will-change:transform}
+html.ad-launch .adi-arc .adi-q{animation:adiSwing var(--adi-t) ease-in-out both}
+html.ad-launch .adi-check .adi-q{animation:adiDip var(--adi-t) ease-in-out both}
+html.ad-launch .adi-spark .adi-q{animation:adiFly var(--adi-t) ease-in-out both}
+@media(max-width:379px){
+ html.ad-launch .adi-lockup{font-size:40px}
+ /* Con 40 px el símbolo final mide 61,6 px: escalas para los mismos 160, 135 y 221 px. */
+ html.ad-launch .adi-c{animation-name:adiCs}html.ad-launch .adi-s{animation-name:adiSs}html.ad-launch .adi-p{animation-name:adiGs}
+}
 /* Esferas de la paleta que salen del símbolo y se apagan. */
-html.ad-launch .adi-dots i{
- position:absolute;left:50%;top:50%;width:.26em;height:.26em;margin:-.13em;border-radius:50%;
- background:#ccfb80;opacity:0;will-change:translate,scale,opacity;
- animation:adiBurst .95s .1s cubic-bezier(.2,.7,.3,1) both;
-}
-html.ad-launch .adi-dots i:nth-child(1){--x:-2.3em;--y:-1.7em}
-html.ad-launch .adi-dots i:nth-child(2){--x:.4em;--y:-2.9em;background:#b9a7ff;width:.36em;height:.36em;margin:-.18em}
-html.ad-launch .adi-dots i:nth-child(3){--x:2.6em;--y:-1.5em;background:#a8efc9}
-html.ad-launch .adi-dots i:nth-child(4){--x:3.1em;--y:1.1em;background:#b9a7ff;width:.18em;height:.18em;margin:-.09em}
-html.ad-launch .adi-dots i:nth-child(5){--x:1.2em;--y:2.7em;width:.34em;height:.34em;margin:-.17em}
-html.ad-launch .adi-dots i:nth-child(6){--x:-1.6em;--y:2.4em;background:#a8efc9;width:.2em;height:.2em;margin:-.1em}
-html.ad-launch .adi-dots i:nth-child(7){--x:-3em;--y:.5em;background:#063d37;width:.16em;height:.16em;margin:-.08em}
-html.ad-launch .adi-dots i:nth-child(8){--x:4.2em;--y:-.3em;width:.14em;height:.14em;margin:-.07em}
+html.ad-launch .adi-dots i{position:absolute;left:50%;top:50%;border-radius:50%;opacity:0;will-change:transform,opacity}
+html.ad-launch .adi-dots i:nth-child(1){width:0.26em;height:0.26em;margin:-0.13em;background:#ccfb80;animation:adiD1 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(2){width:0.36em;height:0.36em;margin:-0.18em;background:#b9a7ff;animation:adiD2 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(3){width:0.26em;height:0.26em;margin:-0.13em;background:#a8efc9;animation:adiD3 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(4){width:0.18em;height:0.18em;margin:-0.09em;background:#b9a7ff;animation:adiD4 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(5){width:0.34em;height:0.34em;margin:-0.17em;background:#ccfb80;animation:adiD5 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(6){width:0.2em;height:0.2em;margin:-0.1em;background:#a8efc9;animation:adiD6 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(7){width:0.16em;height:0.16em;margin:-0.08em;background:#063d37;animation:adiD7 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
+html.ad-launch .adi-dots i:nth-child(8){width:0.14em;height:0.14em;margin:-0.07em;background:#ccfb80;animation:adiD8 1.5s .1s cubic-bezier(.2,.7,.3,1) both}
 html.ad-launch .adi-name>span{
- display:inline-block;transform-origin:0 100%;will-change:translate,rotate,opacity;
- animation:adiLetter .5s cubic-bezier(.2,.75,.25,1) both;
+ display:inline-block;transform-origin:0 100%;will-change:transform,opacity;
+ animation:adiLetter .7s cubic-bezier(.2,.75,.25,1) both;
 }
-html.ad-launch .adi-name>span:nth-child(1){animation-delay:.34s}
-html.ad-launch .adi-name>span:nth-child(2){animation-delay:.39s}
-html.ad-launch .adi-name>span:nth-child(3){animation-delay:.44s}
-html.ad-launch .adi-name>span:nth-child(4){animation-delay:.49s}
-html.ad-launch .adi-name>span:nth-child(5){animation-delay:.54s}
-@keyframes adiMove{from{translate:1.36em 0}to{translate:0 0}}
-@keyframes adiShrinkC{from{scale:var(--adi-sc)}to{scale:1}}
-@keyframes adiShrinkS{from{scale:var(--adi-st)}to{scale:1}}
-@keyframes adiShrinkG{from{scale:var(--adi-sg)}to{scale:1}}
-@keyframes adiTurn{from{rotate:-10deg}to{rotate:0deg}}
-@keyframes adiSwing{0%,100%{rotate:0deg}45%{rotate:-18deg}}
-@keyframes adiDip{0%,100%{translate:0 0}45%{translate:-.06em .16em}}
-@keyframes adiFly{0%,100%{translate:0 0;rotate:0deg}45%{translate:.55em -.55em;rotate:-28deg}}
-@keyframes adiBurst{0%{translate:0 0;scale:.2;opacity:0}22%{opacity:1}100%{translate:var(--x) var(--y);scale:1;opacity:0}}
-@keyframes adiLetter{from{opacity:.002;translate:.5em .12em;rotate:16deg}to{opacity:1;translate:0 0;rotate:0deg}}
+html.ad-launch .adi-name>span:nth-child(1){animation-delay:.7s}
+html.ad-launch .adi-name>span:nth-child(2){animation-delay:.78s}
+html.ad-launch .adi-name>span:nth-child(3){animation-delay:.86s}
+html.ad-launch .adi-name>span:nth-child(4){animation-delay:.94s}
+html.ad-launch .adi-name>span:nth-child(5){animation-delay:1.02s}
+@keyframes adiMove{from{transform:translateX(1.36em)}to{transform:none}}
+@keyframes adiC{from{transform:scale(2.361)}to{transform:none}}
+@keyframes adiS{from{transform:scale(1.993)}to{transform:none}}
+@keyframes adiG{from{transform:scale(3.262)}to{transform:none}}
+@keyframes adiCs{from{transform:scale(2.597)}to{transform:none}}
+@keyframes adiSs{from{transform:scale(2.192)}to{transform:none}}
+@keyframes adiGs{from{transform:scale(3.588)}to{transform:none}}
+@keyframes adiTurn{from{transform:rotate(-10deg)}to{transform:none}}
+@keyframes adiSwing{0%,100%{transform:none}45%{transform:rotate(-18deg)}}
+@keyframes adiDip{0%,100%{transform:none}45%{transform:translate(-.06em,.16em)}}
+@keyframes adiFly{0%,100%{transform:none}45%{transform:translate(.55em,-.55em) rotate(-28deg)}}
+@keyframes adiD1{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(-2.3em,-1.7em) scale(1);opacity:0}}
+@keyframes adiD2{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(0.4em,-2.9em) scale(1);opacity:0}}
+@keyframes adiD3{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(2.6em,-1.5em) scale(1);opacity:0}}
+@keyframes adiD4{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(3.1em,1.1em) scale(1);opacity:0}}
+@keyframes adiD5{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(1.2em,2.7em) scale(1);opacity:0}}
+@keyframes adiD6{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(-1.6em,2.4em) scale(1);opacity:0}}
+@keyframes adiD7{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(-3em,0.5em) scale(1);opacity:0}}
+@keyframes adiD8{0%{transform:translate(0,0) scale(.2);opacity:0}22%{opacity:1}100%{transform:translate(4.2em,-0.3em) scale(1);opacity:0}}
+@keyframes adiLetter{from{opacity:.002;transform:translate(.5em,.12em) rotate(16deg)}to{opacity:1;transform:none}}
 @keyframes adiExit{from{opacity:1}to{opacity:0}}
 @keyframes adiSafe{to{visibility:hidden;opacity:0}}
 /* Movimiento reducido: la marca aparece ya armada y solo se desvanece hacia la portada. */
@@ -1050,26 +1063,30 @@ html.ad-launch .adi-name>span:nth-child(5){animation-delay:.54s}
 }
 
 /* Nubi dentro de Al día. El chat tiene su propio fondo (Claro por defecto, Oscuro o una foto de la
-   galería con velo), independiente del tema de la app: redefine la paleta de skin.css dentro del
-   diálogo y todo lo de dentro la hereda. */
+   galería), independiente del tema de la app: redefine la paleta de skin.css dentro del diálogo y
+   todo lo de dentro la hereda. En los tres, las respuestas de Nubi van en burbujas blancas con
+   letra negra, que es lo que mejor se lee. */
 html.nb-open{overflow:hidden}
 .nubi-entry{padding:0;display:grid;place-items:center;overflow:hidden}
 .nubi-entry img{width:36px;height:36px;object-fit:contain;pointer-events:none}
 dialog.nubi,dialog.nubi[data-fondo=foto]{
- color-scheme:light;--bg:#fff;--ink:#112522;--quiet:#52635f;--surface:#fff;--soft:#f1f5f4;--control:#f9fbfa;--line:#dce4e1;--line2:#cdd9d6;--button:#084c3e;--on-button:#fff;--accent:#006953;--warn:#aa331f;--lav:#f1eeff;--lavink:#362c63;--focus:#6b4bd7;--pop:0 14px 40px -20px #10292451;
- --nb-head:var(--bg);--nb-burbuja:var(--soft);--nb-borde:transparent;--nb-astro:#c5f27a;--nb-astro-borde:#0b5a49;
+ color-scheme:light;--bg:#f2f3f3;--ink:#111;--quiet:#555b5a;--surface:#fff;--soft:#eef0ef;--control:#fff;--line:#e1e4e3;--line2:#cfd4d2;--button:#111;--on-button:#fff;--accent:#006953;--warn:#aa331f;--lav:#f1eeff;--lavink:#362c63;--focus:#6b4bd7;--pop:0 14px 40px -20px #10292451;
+ --nb-head:#fff;--nb-burbuja:#fff;--nb-burbuja-ink:#111;--nb-borde:#e1e4e3;--nb-sombra:0 1px 2px #0000000f;--nb-yo:#111;--nb-yo-ink:#fff;--nb-astro:#c5f27a;--nb-astro-borde:#111;--nb-anillo:#111;
 }
+/* Oscuro: negro de verdad, grises neutros (sin tinte verde) y «Enviar» blanco. */
 dialog.nubi[data-fondo=oscuro]{
- color-scheme:dark;--bg:#0b0f0e;--ink:#f2f6f4;--quiet:#b1bdbb;--surface:#161b1a;--soft:#1c2321;--control:#171d1c;--line:#2a3330;--line2:#444f4b;--button:#bcf882;--on-button:#0e301b;--accent:#a8efc9;--warn:#ffaf92;--lav:#221e35;--lavink:#ece5ff;--focus:#b9a7ff;--pop:0 14px 40px -18px #000;
- --nb-head:var(--bg);--nb-burbuja:var(--soft);--nb-borde:transparent;--nb-astro:#0e301b;--nb-astro-borde:#0e301b;
+ color-scheme:dark;--bg:#000;--ink:#f5f5f5;--quiet:#a6a6a6;--surface:#141414;--soft:#1c1c1c;--control:#121212;--line:#262626;--line2:#3a3a3a;--button:#fff;--on-button:#111;--accent:#a8efc9;--warn:#ffaf92;--lav:#1f1b2e;--lavink:#ece5ff;--focus:#b9a7ff;--pop:0 14px 40px -18px #000;
+ --nb-head:#000;--nb-burbuja:#fff;--nb-burbuja-ink:#111;--nb-borde:transparent;--nb-sombra:none;--nb-yo:#262626;--nb-yo-ink:#fff;--nb-astro:#c5f27a;--nb-astro-borde:#111;--nb-anillo:#fff;
 }
-/* Foto: velo claro encima para que el texto se lea siempre igual; burbujas y barras opacas. */
-dialog.nubi[data-fondo=foto]{
- background:linear-gradient(#ffffffa6,#ffffffc2),var(--nb-foto) center/cover no-repeat,#fff;
- --nb-head:#ffffffeb;--nb-burbuja:#fffffff2;--nb-borde:#cdd9d6;
-}
+/* Foto: la imagen va en su propia capa (.nb-fondo) con el encuadre, el zoom y el velo que elija
+   la persona; cabecera y compositor casi opacos y burbujas opacas para que se lea igual. */
+dialog.nubi[data-fondo=foto]{--bg:#fff;--nb-head:#ffffffeb;--nb-borde:#0000;--nb-sombra:0 1px 3px #0000002e}
 dialog.nubi{position:fixed;inset:var(--nb-top,0px) auto auto 0;margin:0;width:100%;max-width:none;height:var(--nb-h,100dvh);max-height:none;padding:0;border:0;border-radius:0;background-color:var(--bg);color:var(--ink);overflow:hidden}
 dialog.nubi[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+.nb-fondo{display:none;position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;background:#fff}
+dialog.nubi[data-fondo=foto]>.nb-fondo,.nb-editor .nb-fondo{display:block}
+.nb-fondo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--fx,50%) var(--fy,50%);transform:scale(var(--fz,1));transform-origin:var(--fx,50%) var(--fy,50%);image-rendering:auto}
+.nb-fondo i{position:absolute;inset:0;background:rgb(255 255 255/var(--fv,.12))}
 dialog.nubi::backdrop{background:#0b1e1a80}
 @media(min-width:700px){dialog.nubi{inset:0;margin:auto;width:min(560px,92vw);height:min(780px,calc(var(--nb-h,100dvh) - 48px));border-radius:26px;border:1px solid var(--line);box-shadow:var(--pop)}}
 
@@ -1105,16 +1122,30 @@ dialog.nubi::backdrop{background:#0b1e1a80}
 .nb-opcion:has(input:checked){border-color:var(--accent);background:var(--soft)}
 .nb-opcion input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .nb-muestra{width:22px;height:22px;border-radius:7px;margin-left:auto;border:1px solid var(--line2);background:#fff}
-.nb-muestra.oscuro{background:#0b0f0e}
+.nb-muestra.oscuro{background:#000}
 .nb-muestra.foto{background:linear-gradient(135deg,#c5f27a,#b9a7ff)}
 .nb-foto{display:grid;gap:8px;margin-top:10px}
 .nb-foto[hidden]{display:none}
-.nb-miniatura{height:120px;border-radius:12px;border:1px solid var(--line2);background:linear-gradient(#ffffffa6,#ffffffc2),var(--nb-mini,none) center/cover no-repeat,#f1f5f4;display:flex;align-items:flex-end;padding:8px;color:#112522;font-size:12.5px;font-weight:600}
-.nb-miniatura::before{content:attr(data-texto);padding:4px 9px;border-radius:999px;background:#fffffff2;border:1px solid #cdd9d6}
+.nb-miniatura{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--quiet)}
+.nb-miniatura .nb-fondo{display:block;position:relative;inset:auto;flex:none;width:54px;height:96px;border-radius:9px;border:1px solid var(--line2);background:var(--soft)}
 .nb-foto-acts{display:flex;flex-wrap:wrap;gap:6px}
 .nb-foto-acts button{flex:1 1 auto;min-height:42px;padding:8px 12px;border-radius:12px;font-size:14px}
 .nb-foto-acts button[hidden]{display:none}
 .nb-ajustes .nb-err{color:var(--warn);margin:4px 0 0}
+.nb-editor{position:absolute;inset:0;z-index:6;display:grid;grid-template-rows:minmax(0,1fr) auto;background:#000;color:#111;color-scheme:light;--ink:#111;--quiet:#555b5a;--surface:#fff;--soft:#eef0ef;--control:#fff;--line:#e1e4e3;--line2:#cfd4d2;--button:#111;--on-button:#fff;--accent:#006953}
+.nb-editor[hidden]{display:none}
+.nb-lienzo{position:relative;overflow:hidden;touch-action:none;cursor:grab;outline-offset:-4px}
+.nb-lienzo:active{cursor:grabbing}
+.nb-lienzo .nb-guia{position:absolute;left:12px;right:12px;top:calc(12px + env(safe-area-inset-top));display:flex;justify-content:center}
+.nb-lienzo .nb-guia span{padding:7px 13px;border-radius:999px;background:#111c;color:#fff;font-size:13px;font-weight:600}
+.nb-lienzo .nb-ejemplo{position:absolute;left:14px;right:14px;bottom:16px;display:grid;gap:8px}
+.nb-ejemplo p{justify-self:start;max-width:80%;margin:0;padding:10px 14px;border-radius:20px 20px 20px 6px;background:#fff;color:#111;box-shadow:0 1px 3px #0000002e;font-size:15.5px;line-height:1.45}
+.nb-ejemplo p.yo{justify-self:end;border-radius:20px 20px 6px 20px;background:#111;color:#fff}
+.nb-mandos{display:grid;gap:10px;padding:14px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-radius:18px 18px 0 0}
+.nb-mandos label{display:grid;grid-template-columns:5.6em 1fr 3em;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.nb-mandos output{text-align:right;color:#555b5a;font-weight:500;font-variant-numeric:tabular-nums}
+.nb-mandos input[type=range]{width:100%;accent-color:#111;margin:0;height:28px}
+.nb-mandos .nb-foto-acts button{min-height:46px}
 
 /* ── Nubecita aprobada: la imagen en capas (cara y estrella) con recortes ─────────────── */
 .nb-avatar{position:relative;width:60px;aspect-ratio:1;margin:-2px 0 0}
@@ -1136,45 +1167,44 @@ dialog.nubi::backdrop{background:#0b1e1a80}
 @keyframes nbIn{from{opacity:0;transform:translateY(5px)}}
 
 /* ── Conversación ─────────────────────────────────────────────────────────────────────── */
-.nb-body{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 14px 12px;display:flex;flex-direction:column;gap:10px;scroll-padding-bottom:12px}
-.nb-msg{max-width:86%;padding:10px 14px;border-radius:20px 20px 20px 6px;background:var(--nb-burbuja);border:1px solid var(--nb-borde);color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:15.5px}
-.nb-msg.yo{align-self:flex-end;border-radius:20px 20px 6px 20px;background:var(--button);border-color:transparent;color:var(--on-button)}
-.nb-msg.nb-local,.nb-msg.aviso{background:var(--lav);border-color:transparent;color:var(--lavink);font-size:15px}
+.nb-body{position:relative;z-index:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:16px 14px 12px;display:flex;flex-direction:column;gap:10px;scroll-padding-bottom:12px}
+.nb-msg{max-width:86%;padding:10px 14px;border-radius:20px 20px 20px 6px;background:var(--nb-burbuja);border:1px solid var(--nb-borde);box-shadow:var(--nb-sombra);color:var(--nb-burbuja-ink);white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45;font-size:15.5px}
+.nb-msg.yo{align-self:flex-end;border-radius:20px 20px 6px 20px;background:var(--nb-yo);border-color:transparent;box-shadow:none;color:var(--nb-yo-ink)}
+.nb-msg.nb-local,.nb-msg.aviso{background:var(--lav);border-color:transparent;box-shadow:none;color:var(--lavink);font-size:15px}
 .nb-acts{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px;white-space:normal}
 .nb-acts button{min-height:40px;padding:8px 12px;border-radius:12px;font-size:14px}
 .nb-ideas{display:flex;flex-wrap:wrap;gap:7px;align-self:stretch}
-.nb-ideas button{min-height:38px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--nb-burbuja);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
-.nb-gate{display:grid;gap:9px;padding:15px;border-radius:18px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-size:14px}
+.nb-ideas button{min-height:38px;padding:7px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--nb-burbuja);box-shadow:var(--nb-sombra);color:var(--nb-burbuja-ink);font:inherit;font-size:14px;cursor:pointer}
+.nb-gate{position:relative;display:grid;gap:9px;padding:15px;border-radius:18px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-size:14px}
 .nb-gate h3{margin:0;font-size:16px}
 .nb-gate ul{margin:0;padding-left:18px;display:grid;gap:6px;color:var(--quiet)}
 
 /* ── Compositor: una tarjeta con el campo y «Enviar» ──────────────────────────────────── */
 .nb-compose{position:relative;z-index:1;padding:8px 12px calc(6px + env(safe-area-inset-bottom));background:var(--nb-head);border-top:1px solid var(--line)}
 .nb-caja{display:flex;align-items:flex-end;gap:6px;padding:5px 5px 5px 4px;border-radius:24px;border:1px solid var(--line2);background:var(--control)}
-.nb-caja:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.nb-caja:focus-within{border-color:var(--nb-anillo);box-shadow:0 0 0 1px var(--nb-anillo)}
 .nb-compose textarea{flex:1;min-width:0;min-height:44px;max-height:120px;margin:0;padding:11px 10px;border:0;outline:0;background:transparent;box-shadow:none;font:inherit;font-size:16px;line-height:1.35;resize:none;color:var(--ink)}
 .nb-send,.nb-stop{flex:none;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 15px 0 10px;border-radius:22px;border:0;background:var(--button);color:var(--on-button);font-family:inherit;font-weight:700;font-size:15px;line-height:1;cursor:pointer;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .nb-stop{padding:0 16px}
 .nb-send[hidden],.nb-stop[hidden]{display:none}
-.nb-send[aria-disabled=true]{opacity:.55}
 .nb-send:active{transform:scale(.96)}
 /* Estrellita fugaz propia: cinco puntas con estela lateral. Distinta de la estrella de cuatro
    puntas de la nubecita, que solo late mientras se espera la respuesta. */
 .nb-fugaz{width:34px;height:20px;flex:none;overflow:visible}
 .nb-fugaz .nb-astro{fill:var(--nb-astro);stroke:var(--nb-astro-borde);stroke-width:1.2;stroke-linejoin:round;transform-box:fill-box;transform-origin:center}
-.nb-fugaz .nb-estela{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;opacity:.55;transform-box:fill-box;transform-origin:right center}
+.nb-fugaz .nb-estela{stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none;opacity:.6;transform-box:fill-box;transform-origin:right center}
 @media(prefers-reduced-motion:no-preference){
  .nb-send.vuela .nb-astro{animation:nbVuela .6s var(--curve)}
  .nb-send.vuela .nb-estela{animation:nbEstela .6s var(--curve)}
 }
 @keyframes nbVuela{0%{transform:none;opacity:1}35%{transform:translateX(8px) rotate(36deg) scale(1.15);opacity:1}36%{opacity:0;transform:translateX(-10px) scale(.6)}37%{opacity:0}100%{opacity:1;transform:none}}
-@keyframes nbEstela{0%{transform:none;opacity:.55}35%{transform:scaleX(1.6);opacity:.9}36%,55%{opacity:0;transform:scaleX(.2)}100%{opacity:.55;transform:none}}
+@keyframes nbEstela{0%{transform:none;opacity:.6}35%{transform:scaleX(1.6);opacity:.95}36%,55%{opacity:0;transform:scaleX(.2)}100%{opacity:.6;transform:none}}
 .nb-foot{margin:5px 0 0;text-align:center;font-size:11.5px;color:var(--quiet)}
 @media(max-width:374px){.nb-left{gap:4px}.nb-top .round{width:40px;height:40px}.nb-use{padding:6px 8px}.nb-meter{width:60px}.nb-send{padding:0 12px 0 8px}.nb-fugaz{width:28px}}
 </style>
 </head>
 <body>
-<div id="brandIntro" aria-hidden="true" inert><div class="adi-lockup"><span class="adi-mark"><span class="adi-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="adi-bg adi-c"></span><span class="adi-bg adi-s"></span><svg class="adi-p adi-arc" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/></svg><svg class="adi-p adi-check" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/></svg><svg class="adi-p adi-spark" viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg></span><span class="adi-name"><span>A</span><span>l</span> <span>d</span><span>í</span><span>a</span></span></div></div>
+<div id="brandIntro" aria-hidden="true" inert><div class="adi-lockup"><span class="adi-mark"><span class="adi-dots"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="adi-c"></span><span class="adi-s"><i></i></span><span class="adi-p adi-arc"><span class="adi-q"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/></svg></span></span><span class="adi-p adi-check"><span class="adi-q"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/></svg></span></span><span class="adi-p adi-spark"><span class="adi-q"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg></span></span></span><span class="adi-name"><span>A</span><span>l</span> <span>d</span><span>í</span><span>a</span></span></div></div>
 <header>
  <div class="brand"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><rect width="512" height="512" rx="142" fill="#063d37"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="61" d="M263 118 A140 140 0 1 0 389 257 V363"/><path stroke="#ccfb80" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M190 253 243 306 314 225"/><path stroke="#b9a7ff" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="57" d="M361 172 395 133"/></svg>Al día</div>
  <div class="today" id="today"></div>
@@ -2451,7 +2481,7 @@ const appInstall=(()=>{
  try{sessionStorage.setItem('v9:aldia-entrada','1')}catch{}
  // Con movimiento reducido la marca está quieta: basta un momento para leerla.
  const events=new AbortController(),t0=performance.now();
- const readable=matchMedia('(prefers-reduced-motion: reduce)').matches?650:1300;
+ const readable=matchMedia('(prefers-reduced-motion: reduce)').matches?650:2350;
  let timer=0;
  const finish=()=>{
   clearTimeout(timer);
@@ -2465,7 +2495,7 @@ const appInstall=(()=>{
   const wait=Math.max(0,Math.round(readable-(entrance?.currentTime??performance.now()-t0)));
   intro.style.setProperty('--adi-exit',wait+'ms');
   intro.classList.add('adi-go');
-  timer=setTimeout(finish,wait+700);
+  timer=setTimeout(finish,wait+850);
  };
  setTimeout(()=>requestAnimationFrame(go),0);
  const options={signal:events.signal,capture:true,passive:true};
@@ -3780,8 +3810,9 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListe
 // - Nunca se envían la agenda, las cuotas, el respaldo ni texto de dinero: eso se resuelve aquí.
 //   La conversación no se guarda; el historial enviado son los últimos 4 turnos de esta pestaña.
 // - El borrador no sale del teléfono: la nubecita reacciona a la escritura solo con un evento local.
-// - Fondo del chat (Claro por defecto, Oscuro o una foto de la galería): la foto se reduce aquí y se
-//   guarda solo en este teléfono (IndexedDB «v9-nubi»); nunca viaja al Worker.
+// - Fondo del chat (Claro por defecto, Oscuro o una foto de la galería): la foto se prepara aquí
+//   (hasta 2560 px, buena calidad), se encuadra con zoom y velo, y se guarda solo en este teléfono
+//   (IndexedDB «v9-nubi» y el encuadre en v9:nubi-foto-ajuste); nunca viaja al Worker.
 (()=>{
 if(typeof nubiApi!=='string'||!nubiApi||!document.querySelector('header #theme'))return;
 const q=s=>document.querySelector(s);
@@ -3802,7 +3833,8 @@ q('header').insertBefore(entrada,q('#theme'));
 
 const caja=document.createElement('dialog');
 caja.id='nubi';caja.className='nubi';caja.setAttribute('aria-labelledby','nbTitle');caja.dataset.estado='listo';
-caja.innerHTML=`<div class="nb-top">
+caja.innerHTML=`<div class="nb-fondo" aria-hidden="true"><img alt="" decoding="async"><i></i></div>
+<div class="nb-top">
  <div class="nb-left"><button type="button" class="round nb-close" aria-label="Cerrar Nubi">✕</button>
  <button type="button" class="round nb-gear" aria-label="Ajustes del chat" aria-expanded="false" aria-controls="nbAjustes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button></div>
  <div class="nb-who"><div class="nb-avatar" role="img" aria-label="Nubi, la nubecita de Al día"><div class="nb-pose"><span class="nb-face"></span><span class="nb-star"></span></div></div>
@@ -3817,12 +3849,12 @@ caja.innerHTML=`<div class="nb-top">
    <label class="nb-opcion"><input type="radio" name="nbFondo" value="foto">Foto de galería<span class="nb-muestra foto"></span></label>
   </fieldset>
   <div class="nb-foto" hidden>
-   <div class="nb-miniatura" id="nbMini" role="img" aria-label="Vista previa del fondo" data-texto="Sin foto todavía"></div>
-   <div class="nb-foto-acts"><button type="button" class="secondary" data-foto="elegir">Elegir foto</button><button type="button" class="primary" data-foto="usar" hidden>Usar esta foto</button><button type="button" class="secondary" data-foto="cancelar" hidden>Cancelar</button><button type="button" class="secondary" data-foto="quitar" hidden>Quitar foto</button></div>
+   <div class="nb-miniatura" id="nbMini"><span class="nb-fondo" aria-hidden="true"><img alt=""><i></i></span><span id="nbMiniTxt">Sin foto todavía</span></div>
+   <div class="nb-foto-acts"><button type="button" class="secondary" data-foto="elegir">Elegir foto</button><button type="button" class="secondary" data-foto="ajustar" hidden>Ajustar</button><button type="button" class="secondary" data-foto="quitar" hidden>Quitar foto</button></div>
    <input type="file" accept="image/*" id="nbArchivo" hidden tabindex="-1" aria-hidden="true">
   </div>
   <p class="nb-err" id="nbFotoErr" role="status"></p>
-  <p>La foto se reduce y se guarda solo en este teléfono, con un velo para que el texto se lea. No se envía a la nube.</p>
+  <p>La foto se guarda solo en este teléfono. No se envía a la nube.</p>
  </div>
 </div>
 <div class="nb-body" id="nbLog" role="log" aria-live="polite" aria-relevant="additions"></div>
@@ -3833,7 +3865,19 @@ caja.innerHTML=`<div class="nb-top">
  <button type="button" class="nb-stop" id="nbStop" aria-label="Detener respuesta" hidden>Detener</button>
  </div>
  <p class="nb-foot">Charla general en la nube · las cuentas se quedan en tu teléfono</p>
-</form>`;
+</form>
+<div class="nb-editor" id="nbEditor" role="dialog" aria-modal="true" aria-labelledby="nbEdTit" hidden>
+ <div class="nb-lienzo" tabindex="0" aria-label="Foto del fondo: arrástrala o usa las flechas para encuadrarla">
+  <div class="nb-fondo"><img alt=""><i></i></div>
+  <div class="nb-guia"><span id="nbEdTit">Arrastra para encuadrar tu foto</span></div>
+  <div class="nb-ejemplo" aria-hidden="true"><p>Así se verán mis respuestas.</p><p class="yo">¡Me gusta!</p></div>
+ </div>
+ <div class="nb-mandos">
+  <label>Zoom<input type="range" id="nbZoom" min="100" max="300" step="1" value="100"><output id="nbZoomV">100%</output></label>
+  <label>Aclarar<input type="range" id="nbVelo" min="0" max="70" step="1" value="12"><output id="nbVeloV">12%</output></label>
+  <div class="nb-foto-acts"><button type="button" class="secondary" data-ed="cancelar">Cancelar</button><button type="button" class="primary" data-ed="usar">Usar esta foto</button></div>
+ </div>
+</div>`;
 document.body.append(caja);
 const log=caja.querySelector('#nbLog'),input=caja.querySelector('#nbInput'),avatar=caja.querySelector('.nb-avatar');
 const botonUso=caja.querySelector('.nb-use'),panelUso=caja.querySelector('#nbUso');
@@ -3989,12 +4033,17 @@ async function enviar(texto){
 }
 
 // ── Fondo del chat (solo en este teléfono) ─────────────────────────────────────────────────
-const FONDO='v9:nubi-fondo',BD='v9-nubi',MAX=1080;
+const FONDO='v9:nubi-fondo',AJUSTE='v9:nubi-foto-ajuste',BD='v9-nubi',MAX=2560;
 const fotoBox=panelAj.querySelector('.nb-foto'),mini=panelAj.querySelector('#nbMini'),archivo=panelAj.querySelector('#nbArchivo'),fotoErr=panelAj.querySelector('#nbFotoErr');
 const radios=[...panelAj.querySelectorAll('input[name=nbFondo]')];
-let guardada=null,nueva=null,urlFondo='',urlMini='',cargada=false;
+const editor=caja.querySelector('#nbEditor'),lienzo=editor.querySelector('.nb-lienzo'),zoom=editor.querySelector('#nbZoom'),velo=editor.querySelector('#nbVelo');
+const DEF={x:50,y:50,z:1,v:.12};
+const lim=(n,a,b)=>Math.min(b,Math.max(a,n));
+const limpio=a=>({x:lim(+a.x,0,100),y:lim(+a.y,0,100),z:lim(+a.z,1,3),v:lim(+a.v,0,.7)});
+let guardada=null,ajuste={...DEF},urlFondo='',urlMini='',cargada=false,ed=null;
 const leerPref=()=>{try{const v=localStorage.getItem(FONDO);return v==='oscuro'||v==='foto'?v:'claro'}catch{return 'claro'}};
 const guardarPref=v=>{try{v==='claro'?localStorage.removeItem(FONDO):localStorage.setItem(FONDO,v)}catch{}};
+const leerAjuste=()=>{try{const a=JSON.parse(localStorage.getItem(AJUSTE));if(a&&[a.x,a.y,a.z,a.v].every(Number.isFinite))return limpio(a)}catch{}return {...DEF}};
 function almacen(modo,fn){
  return new Promise((ok,mal)=>{
   if(!window.indexedDB)return mal(Error('sin indexedDB'));
@@ -4008,47 +4057,95 @@ function almacen(modo,fn){
 const fotoLeer=()=>almacen('readonly',a=>a.get('foto'));
 const fotoGuardar=b=>almacen('readwrite',a=>a.put(b,'foto'));
 const fotoBorrar=()=>almacen('readwrite',a=>a.delete('foto'));
-// Reduce la foto en el teléfono: lado mayor de 1080 px, WebP (o JPEG) liviano y sin metadatos.
+// Prepara la foto en el teléfono: hasta 2560 px por el lado mayor (nítida en pantallas densas),
+// WebP de buena calidad (o JPEG) y sin metadatos.
 async function optimizar(f){
  if(!f||!/^image\//.test(f.type))throw Error('tipo');
  const bmp=await createImageBitmap(f);
  const k=Math.min(1,MAX/Math.max(bmp.width,bmp.height)),w=Math.max(1,Math.round(bmp.width*k)),h=Math.max(1,Math.round(bmp.height*k));
- const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);bmp.close?.();
- const blob=t=>new Promise(r=>c.toBlob(r,t,.74));
+ const c=document.createElement('canvas');c.width=w;c.height=h;
+ const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,w,h);bmp.close?.();
+ const blob=t=>new Promise(r=>c.toBlob(r,t,.9));
  let b=await blob('image/webp');if(!b||b.type!=='image/webp')b=await blob('image/jpeg');
  if(!b)throw Error('canvas');return b;
 }
+// Pinta una capa .nb-fondo con la foto y su encuadre (punto de interés, zoom y velo).
+function pintarCapa(capa,url,a){
+ const img=capa.querySelector('img');if(img.getAttribute('src')!==url)img.src=url;
+ capa.style.setProperty('--fx',a.x+'%');capa.style.setProperty('--fy',a.y+'%');capa.style.setProperty('--fz',a.z);capa.style.setProperty('--fv',a.v);
+}
+const capaChat=caja.querySelector(':scope>.nb-fondo'),capaMini=mini.querySelector('.nb-fondo'),capaEd=lienzo.querySelector('.nb-fondo');
 function ponerFondo(v){
  caja.dataset.fondo=v==='foto'&&guardada?'foto':v==='foto'?'claro':v;
  if(urlFondo)URL.revokeObjectURL(urlFondo);urlFondo='';
- if(caja.dataset.fondo==='foto'){urlFondo=URL.createObjectURL(guardada);caja.style.setProperty('--nb-foto','url("'+urlFondo+'")')}
- else caja.style.removeProperty('--nb-foto');
+ if(caja.dataset.fondo==='foto'){urlFondo=URL.createObjectURL(guardada);pintarCapa(capaChat,urlFondo,ajuste)}
+ else capaChat.querySelector('img').removeAttribute('src');
 }
 function pintarAjustes(){
  const pref=leerPref(),elegida=radios.find(r=>r.checked)?.value||pref;
  radios.forEach(r=>r.checked=r.value===elegida);
  fotoBox.hidden=elegida!=='foto';
- const ver=nueva||guardada;
- if(urlMini)URL.revokeObjectURL(urlMini);urlMini=ver?URL.createObjectURL(ver):'';
- mini.style.setProperty('--nb-mini',urlMini?'url("'+urlMini+'")':'none');
- mini.dataset.texto=nueva?'Vista previa':guardada?'Tu foto actual':'Sin foto todavía';mini.setAttribute('aria-label','Fondo del chat: '+mini.dataset.texto.toLowerCase());
- const [elegir,usar,cancelar,quitar]=fotoBox.querySelectorAll('[data-foto]');
- elegir.textContent=ver?'Cambiar foto':'Elegir foto';
- usar.hidden=cancelar.hidden=!nueva;quitar.hidden=!guardada||!!nueva;
+ if(urlMini)URL.revokeObjectURL(urlMini);urlMini='';
+ if(guardada){urlMini=URL.createObjectURL(guardada);pintarCapa(capaMini,urlMini,ajuste)}else capaMini.querySelector('img').removeAttribute('src');
+ mini.querySelector('#nbMiniTxt').textContent=guardada?'Tu foto':'Sin foto todavía';
+ const [elegir,ajustar,quitar]=fotoBox.querySelectorAll('[data-foto]');
+ elegir.textContent=guardada?'Cambiar foto':'Elegir foto';ajustar.hidden=quitar.hidden=!guardada;
 }
 async function cargarFondo(){
- if(cargada)return;cargada=true;
+ if(cargada)return;cargada=true;ajuste=leerAjuste();
  if(leerPref()==='foto'){try{guardada=await fotoLeer()||null}catch{guardada=null}}
  ponerFondo(leerPref());
 }
 function verAjustes(abrir){
  const a=abrir??panelAj.hidden;
- if(a){verUso(false);radios.forEach(r=>r.checked=false);nueva=null;fotoErr.textContent='';pintarAjustes()}
+ if(a){verUso(false);radios.forEach(r=>r.checked=false);fotoErr.textContent='';pintarAjustes()}
  panelAj.hidden=!a;botonAj.setAttribute('aria-expanded',String(a));
  if(a)(radios.find(r=>r.checked)||radios[0]).focus();
 }
+// ── Editor de la foto: vista previa a pantalla completa, arrastrar, zoom y velo ─────────────
+function pintarEditor(){
+ pintarCapa(capaEd,ed.url,ed.a);
+ zoom.value=Math.round(ed.a.z*100);velo.value=Math.round(ed.a.v*100);
+ editor.querySelector('#nbZoomV').value=zoom.value+'%';editor.querySelector('#nbVeloV').value=velo.value+'%';
+}
+function abrirEditor(blob,a,nueva){
+ cerrarEditor(false);
+ ed={blob,a:limpio(a),nueva,url:URL.createObjectURL(blob)};
+ verAjustes(false);editor.hidden=false;pintarEditor();lienzo.focus();
+}
+function cerrarEditor(foco=true){
+ if(!ed)return;URL.revokeObjectURL(ed.url);ed=null;editor.hidden=true;capaEd.querySelector('img').removeAttribute('src');
+ if(foco)botonAj.focus();
+}
+async function usarFoto(){
+ if(!ed)return;
+ if(ed.nueva){try{await fotoGuardar(ed.blob)}catch{burbuja('No pude guardar la foto en este teléfono. La usaré solo mientras el chat esté abierto.','aviso')}guardada=ed.blob}
+ ajuste=ed.a;try{localStorage.setItem(AJUSTE,JSON.stringify(ajuste))}catch{}
+ guardarPref('foto');ponerFondo('foto');cerrarEditor();
+}
+// Cancelar vuelve a los ajustes, con «Foto de galería» marcada, para poder elegir otra.
+function cancelarEditor(){
+ if(!ed)return;const nueva=ed.nueva;cerrarEditor(false);
+ verAjustes(true);if(nueva){radios.forEach(r=>r.checked=r.value==='foto');pintarAjustes()}
+ fotoBox.querySelector(nueva?'[data-foto=elegir]':'[data-foto=ajustar]').focus();
+}
+editor.addEventListener('click',e=>{const b=e.target.closest('[data-ed]');if(!b)return;b.dataset.ed==='usar'?usarFoto():cancelarEditor()});
+zoom.addEventListener('input',()=>{if(ed){ed.a.z=zoom.value/100;pintarEditor()}});
+velo.addEventListener('input',()=>{if(ed){ed.a.v=velo.value/100;pintarEditor()}});
+// Arrastrar mueve el punto de interés de la foto (más fino cuanto más zoom).
+let arrastre=null;
+lienzo.addEventListener('pointerdown',e=>{if(!ed)return;arrastre={x:e.clientX,y:e.clientY,a:{...ed.a}};lienzo.setPointerCapture(e.pointerId)});
+lienzo.addEventListener('pointermove',e=>{
+ if(!arrastre||!ed)return;const r=lienzo.getBoundingClientRect(),k=140/ed.a.z;
+ ed.a.x=lim(arrastre.a.x-(e.clientX-arrastre.x)/r.width*k,0,100);ed.a.y=lim(arrastre.a.y-(e.clientY-arrastre.y)/r.height*k,0,100);pintarEditor();
+});
+for(const t of ['pointerup','pointercancel'])lienzo.addEventListener(t,()=>{arrastre=null});
+lienzo.addEventListener('keydown',e=>{
+ if(!ed)return;const d={ArrowLeft:[-3,0],ArrowRight:[3,0],ArrowUp:[0,-3],ArrowDown:[0,3]}[e.key];if(!d)return;
+ e.preventDefault();ed.a.x=lim(ed.a.x+d[0],0,100);ed.a.y=lim(ed.a.y+d[1],0,100);pintarEditor();
+});
 radios.forEach(r=>r.addEventListener('change',async()=>{
- fotoErr.textContent='';nueva=null;
+ fotoErr.textContent='';
  if(r.value==='foto'){
   if(!guardada){try{guardada=await fotoLeer()||null}catch{}}
   if(guardada){guardarPref('foto');ponerFondo('foto')}
@@ -4059,22 +4156,18 @@ fotoBox.addEventListener('click',async e=>{
  const b=e.target.closest('[data-foto]');if(!b)return;
  const que=b.dataset.foto;fotoErr.textContent='';
  if(que==='elegir')return archivo.click();
- if(que==='cancelar'){nueva=null;pintarAjustes();return b.closest('.nb-foto').querySelector('[data-foto=elegir]').focus()}
- if(que==='usar'&&nueva){
-  try{await fotoGuardar(nueva)}catch{fotoErr.textContent='No pude guardar la foto en este teléfono. La usaré solo mientras el chat esté abierto.'}
-  guardada=nueva;nueva=null;guardarPref('foto');ponerFondo('foto');pintarAjustes();
-  return fotoBox.querySelector('[data-foto=elegir]').focus();
- }
+ if(que==='ajustar'&&guardada)return abrirEditor(guardada,ajuste,false);
  if(que==='quitar'){
   try{await fotoBorrar()}catch{}
-  guardada=null;guardarPref('claro');ponerFondo('claro');radios.forEach(r=>r.checked=r.value==='claro');pintarAjustes();
+  try{localStorage.removeItem(AJUSTE)}catch{}
+  guardada=null;ajuste={...DEF};guardarPref('claro');ponerFondo('claro');radios.forEach(r=>r.checked=r.value==='claro');pintarAjustes();
   radios[0].focus();
  }
 });
 archivo.addEventListener('change',async()=>{
  const f=archivo.files?.[0];archivo.value='';if(!f)return;
- try{nueva=await optimizar(f);pintarAjustes();fotoBox.querySelector('[data-foto=usar]').focus()}
- catch{nueva=null;fotoErr.textContent='No pude abrir esa imagen. Prueba con otra foto (JPG, PNG o WebP).';pintarAjustes()}
+ try{abrirEditor(await optimizar(f),DEF,true)}
+ catch{fotoErr.textContent='No pude abrir esa imagen. Prueba con otra foto (JPG, PNG o WebP).';pintarAjustes()}
 });
 ponerFondo(leerPref()==='foto'?'claro':leerPref());
 
@@ -4098,15 +4191,16 @@ entrada.onclick=()=>{
 };
 caja.querySelector('.nb-close').onclick=()=>caja.close();
 caja.addEventListener('cancel',e=>{
- if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}
+ if(ed){e.preventDefault();cancelarEditor()}
+ else if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}
  else if(!panelAj.hidden){e.preventDefault();verAjustes(false);botonAj.focus()}
 });
-caja.addEventListener('close',()=>{pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);nueva=null;document.documentElement.classList.remove('nb-open');entrada.focus()});
+caja.addEventListener('close',()=>{pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
 // Los botones de la app (plan, añadir cuota) cierran Nubi y siguen al manejador general.
 caja.addEventListener('click',e=>{
  if(e.target.closest('[data-act]'))caja.close();
  if(!e.target.closest('.nb-usewrap'))verUso(false);
- if(!e.target.closest('.nb-ajustes,.nb-gear'))verAjustes(false);
+ if(!e.target.closest('.nb-ajustes,.nb-gear,.nb-editor'))verAjustes(false);
 });
 botonUso.onclick=()=>{verAjustes(false);verUso();if(!panelUso.hidden&&sesion)consultarUso()};
 botonAj.onclick=()=>verAjustes();
@@ -4138,12 +4232,18 @@ pintarUso();
 </script>
 <script>
 // Cargador: el código de la app es el mismo y corre en el ámbito global como antes. Solo en
-// el arranque de la app instalada espera a que se pinte la entrada, para que la pantalla
-// propia de Android dure lo menos posible; en cualquier otro caso corre aquí mismo.
+// el arranque de la app instalada espera a la entrada (ver abajo); en cualquier otro caso
+// corre aquí mismo.
 (()=>{
  let done=false;
  const run=()=>{if(done)return;done=true;const s=document.createElement('script');s.textContent=document.getElementById('appCode').textContent;document.body.append(s)};
- if(document.documentElement.classList.contains('ad-launch')){requestAnimationFrame(()=>requestAnimationFrame(run));setTimeout(run,400)}
+ if(document.documentElement.classList.contains('ad-launch')){
+  // El código de la app ocupa el hilo principal un momento al arrancar. Con movimiento se espera
+  // a que la entrada termine de moverse (1,75 s) para que nada se trabe; con movimiento reducido
+  // basta el primer pintado. Un toque o una tecla lo adelantan.
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){requestAnimationFrame(()=>requestAnimationFrame(run));setTimeout(run,400)}
+  else{setTimeout(run,1750);for(const t of ['pointerdown','keydown'])addEventListener(t,run,{once:true,capture:true,passive:true})}
+ }
  else run();
 })();
 </script>
