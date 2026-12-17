@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-12">
+<meta name="al-dia-shell" content="v9-astra-13">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -1351,6 +1351,45 @@ dialog.nubi[data-fondo=oscuro] .nb-acts[data-nbfix] button:first-child:not(:only
 .nubi[data-fondo=oscuro] .nb-report .nb-acts button:first-child{color:#102d27;background:#aeebcc}
 .nb-msg:has(.nb-diffs){width:100%;max-width:100%;font-weight:650}
 .nb-diffs{font-weight:400}
+
+.nubi#nubi[open]{grid-template-rows:auto auto minmax(0,1fr) auto}
+.nh-nav,.nh-menu{color:var(--ink);background:var(--nb-sheet)}
+.nh-nav{position:relative;z-index:1;border-bottom:1px solid var(--line);padding:0 14px 4px}
+.nh-nav>div,.nh-row,.nh-head,.nh-actions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.nh-nav button,.nh-menu button,.nh-more{font:inherit;font-size:13px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;justify-content:center;gap:6px;min-width:40px;min-height:40px;flex:none;border:0;border-radius:14px;padding:0 10px;background:transparent;color:inherit;cursor:pointer}
+.nh-nav svg,.nh-menu svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+#nhNew,.nh-more{color:var(--accent);background:var(--nb-faint)}
+#nhList{color:var(--ink)}
+#nhTitle{font-weight:600;font-size:12px;color:var(--quiet);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#nhError{font-size:12px;line-height:1.3;color:var(--ink);margin:4px 0}
+dialog.nh-menu{position:fixed;inset:0;width:min(440px,calc(100vw - 24px));max-width:none;max-height:min(86dvh,calc(var(--nb-h,100dvh) - 24px));height:fit-content;overflow:auto;margin:auto;border:1px solid var(--line);border-radius:24px;box-shadow:0 14px 70px #10271f30;padding:16px 18px 19px;box-sizing:border-box;background:var(--bg);color:var(--ink);overscroll-behavior:contain}
+dialog.nh-menu[open]{display:flex;flex-direction:column;gap:12px}
+dialog.nh-menu::backdrop{background:#071c1766;backdrop-filter:blur(3px)}
+.nh-menu h3{margin:0;font-size:21px;letter-spacing:-.035em}
+.nh-menu p,.nh-divider{font-size:13px;color:var(--quiet);line-height:1.45;margin:0;overflow-wrap:anywhere}
+.nh-menu .nh-rows{overflow-y:auto;min-height:64px;overscroll-behavior:contain;display:grid;gap:7px;grid-auto-rows:max-content}
+.nh-menu .nh-row{padding:5px 4px;background:var(--nb-sheet);border:1px solid var(--line);border-radius:17px;gap:0;min-width:0}
+.nh-row:has([aria-current]){border-color:var(--nb-anillo);background:var(--nb-faint)}
+.nh-menu .nh-open{flex:1;align-items:start;text-align:left;flex-direction:column;min-width:0;padding:10px;gap:4px}
+.nh-open strong{font-size:15px;letter-spacing:-.02em;overflow-wrap:anywhere;max-width:100%}
+.nh-open small{font-size:11.5px;color:var(--quiet);line-height:1.4;font-weight:500}
+.nh-menu .nh-delete{color:#a13e33}
+.nubi[data-fondo=oscuro] .nh-delete{color:#ffa596}
+.nh-menu .nh-save{background:var(--button);color:var(--on-button);min-height:44px;font-size:14px}
+.nh-menu .nh-danger{color:white;background:#a0362b}
+.nh-menu label{display:block;font-size:13px}
+.nh-menu input{display:block;color:var(--ink);background:var(--nb-sheet);border:1px solid var(--line2);border-radius:12px;font:inherit;font-size:16px;padding:11px;width:100%;margin-top:6px}
+.nh-nav button:focus-visible,.nh-menu :focus-visible,.nh-more:focus-visible{outline:2px solid var(--nb-anillo);outline-offset:-3px}
+.nh-nav button:active,.nh-menu button:active{opacity:.75}
+.nh-divider{padding:6px 12px;align-self:center;text-align:center;background:var(--nb-sheet);border-radius:12px;font-size:12px}
+.nb-msg.nh-past{animation:none}
+.nb-body:has(.nh-divider) .nb-gate{order:-1}
+@media(max-width:379px){.nh-nav{padding-inline:9px}.nh-nav button{padding-inline:7px;font-size:12.5px}.nh-menu .nh-row button:not(.nh-open){padding-inline:7px}}
+@media(max-height:500px){.nh-nav{padding-bottom:0}.nh-nav button{min-height:34px}.nh-menu p{font-size:12px}.nh-menu[open]{gap:6px}}
+@media(min-height:758px) and (max-height:865px),(min-width:700px) and (max-height:930px){
+ .nb-glow{height:86px}.nb-glow img{height:94px}.nb-intro{padding-bottom:11px}.nb-body:has(.nb-welcome){gap:10px;padding-top:1px}
+ .nb-ideas button{padding-block:10px}.nb-ideas strong{margin-top:7px}
+}
 </style>
 </head>
 <body>
@@ -4017,11 +4056,11 @@ if(matchMedia('(hover:hover) and (pointer:fine)').matches)document.addEventListe
 // Nubi dentro de Al día: conversación general con Workers AI a través del Worker aislado.
 // - Beta pública limitada: sin cuenta ni código. La primera vez se muestra un aviso y, solo al
 //   pulsar «Empezar», se pide una sesión anónima corta que vive en la memoria de esta pestaña
-//   (sin cookies). En el teléfono solo se recuerda que el aviso se aceptó (v9:nubi-aviso).
+//   (sin cookies). La aceptación se recuerda aquí (v9:nubi-aviso).
 // - Los límites (5 mensajes al día por conexión, tope compartido, ráfagas) los aplica el servidor;
 //   la barra solo muestra lo que él responde.
 // - Nunca se envían la agenda, las cuotas, el respaldo ni texto de dinero: eso se resuelve aquí.
-//   La conversación no se guarda; el historial enviado son los últimos 4 turnos de esta pestaña.
+//   El contexto remoto solo usa los últimos 4 turnos generales en vivo. IndexedDB es local.
 // - Cuatro acciones locales (agregar un pago, qué vence, revisar cuentas, organizar cuotas)
 //   reutilizan «Cuéntame qué debes» y «Plan con mi dinero» con la agenda del teléfono.
 // - El borrador no sale del teléfono: la nubecita reacciona a la escritura solo con un evento local.
@@ -4072,6 +4111,10 @@ caja.innerHTML=`<div class="nb-fondo" aria-hidden="true"><img alt="" decoding="a
   <p>La foto se guarda solo en este teléfono. No se envía a la nube.</p>
  </div>
 </div>
+<div class="nh-nav"><div><button id="nhNew" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg>Nuevo chat</button>
+<span id="nhTitle" aria-live="polite"></span>
+<button id="nhList" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v5h5M3 9a9 9 0 1 1 .6 8M12 7v5l3 2"/></svg>Historial</button></div>
+<p id="nhError" hidden role="alert"></p></div>
 <div class="nb-body" id="nbLog" role="log" aria-live="polite" aria-relevant="additions"></div>
 <form class="nb-compose" id="nbForm" autocomplete="off">
  <div class="nb-caja">
@@ -4079,7 +4122,7 @@ caja.innerHTML=`<div class="nb-fondo" aria-hidden="true"><img alt="" decoding="a
  <button type="submit" class="nb-send" id="nbSend" aria-label="Enviar mensaje" aria-disabled="true"><svg class="nb-fugaz" viewBox="0 0 40 24" aria-hidden="true"><path class="nb-estela" d="M2 12.5h17M8 8h12M8 17h12"/><path class="nb-astro" d="M29 4l2 5.2 5.6.3-4.4 3.6 1.5 5.4-4.7-3.1-4.7 3.1 1.5-5.4-4.4-3.6 5.6-.3z"/></svg><span>Enviar</span></button>
  <button type="button" class="nb-stop" id="nbStop" aria-label="Detener respuesta" hidden>Detener</button>
  </div>
- <p class="nb-foot">Charla general en la nube · las cuentas se quedan en tu teléfono</p>
+ <p class="nb-foot">Historial en este navegador · Charla general en la nube</p>
 </form>
 <div class="nb-editor" id="nbEditor" role="dialog" aria-modal="true" aria-labelledby="nbEdTit" hidden>
  <div class="nb-lienzo" tabindex="0" aria-label="Foto del fondo: arrástrala o usa las flechas para encuadrarla">
@@ -4119,7 +4162,7 @@ function burbuja(texto,quien='nubi',extra=''){
  const b=document.createElement('div');
  b.className='nb-msg '+quien;
  b.innerHTML=esc(texto)+extra;
- log.append(b);abajo();return b;
+ log.append(b);guardarBurbuja(b);abajo();return b;
 }
 function local(texto){
  return burbuja(texto,'nb-local',chips());
@@ -4163,42 +4206,44 @@ async function consultarUso(){
 }
 // Pide una sesión anónima. Solo se llama después de aceptar el aviso.
 function iniciar(){
+ const turno=generacion;
  if(!aceptado())return Promise.resolve(false);
  return iniciando??=(async()=>{
   try{
    const r=await fetch(nubiApi+'/api/sesion',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({acepto:true}),cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
    const d=await r.json().catch(()=>({}));
-   if(r.ok&&typeof d.token==='string'){sesion=d.token;estado('listo');await consultarUso();return true}
+   if(turno!==generacion)return false;
+   if(r.ok&&typeof d.token==='string'){sesion=d.token;estado('listo');await consultarUso();return turno===generacion}
    burbuja(r.status===503&&d.error==='pausa'?'Nubi en la nube está en pausa por ahora. La agenda, las cuotas y el plan siguen funcionando.':r.status===429?'Demasiados intentos seguidos. Espera un minuto.':'No pude conectar con Nubi ahora. Inténtalo en un rato.','aviso');
-  }catch{burbuja('Sin conexión con Nubi. Revisa internet e inténtalo otra vez.','aviso')}
+  }catch{if(turno!==generacion)return false;burbuja('Sin conexión con Nubi. Revisa internet e inténtalo otra vez.','aviso')}
   return false;
- })().finally(()=>{iniciando=null});
+ })().finally(()=>{if(turno===generacion)iniciando=null});
 }
 function puerta(){
  if(log.querySelector('.nb-gate'))return log.querySelector('.nb-gate button').focus();
  const g=document.createElement('div');
  g.className='nb-gate';
- g.innerHTML='<h3>Nubi en la nube (beta)</h3><ul><li>Lo que escribas en esta charla general viaja a Cloudflare (Workers AI) para que Nubi responda. No pegues datos privados, claves ni datos bancarios.</li>'+
-  '<li>Tu agenda, tus cuotas, tu respaldo y los cálculos se quedan en este teléfono.</li><li>Beta limitada: unos pocos mensajes al día por conexión y un cupo diario compartido. La conversación no se guarda.</li></ul>'+
+ g.innerHTML='<h3>Nubi en la nube (beta)</h3><ul><li>La charla general viaja a Cloudflare (Workers AI). Evita datos privados, claves y datos bancarios.</li>'+
+  '<li>Agenda, cuotas, respaldo y cálculos se quedan aquí.</li><li>Hay un límite diario por conexión y otro compartido.</li><li>Chats y borradores solo en este navegador, fuera del respaldo. Reabrir un chat no envía su historial.</li></ul>'+
   '<button class="primary" type="button">Empezar</button>';
  log.append(g);if(log.querySelector('.nb-welcome'))log.scrollTop=0;else abajo();
  const boton=g.querySelector('button');
  boton.onclick=async()=>{
-  boton.disabled=true;
+  const turno=generacion;boton.disabled=true;
   aceptoAhora=true;try{localStorage.setItem(AVISO,'1')}catch{}
-  if(await iniciar()){iniciarCharla();g.remove();burbuja('¡Listo! Ya puedes conversar conmigo. Recuerda: no pegues datos privados.');input.focus()}
+  if(await iniciar()&&turno===generacion){iniciarCharla();g.remove();burbuja('¡Listo! Ya puedes conversar conmigo. Recuerda: no pegues datos privados.');input.focus()}
   else boton.disabled=false;
  };
  if(!log.querySelector('.nb-welcome'))boton.focus();
 }
 async function hablar(texto,reintento=true){
- let otra=false;
+ const turno=generacion;let otra=false;
  const ctrl=new AbortController();pendiente=ctrl;
  const tiempo=setTimeout(()=>ctrl.abort('tiempo'),60000);
  estado('esperando');
  try{
   const r=await fetch(nubiApi+'/api/chat',{method:'POST',headers:{...cabeceras(),'Content-Type':'application/json'},body:JSON.stringify({text:texto,history:historial.slice(-4)}),signal:ctrl.signal,cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
-  const cuerpo=await r.text();
+  const cuerpo=await r.text();if(turno!==generacion)return;if(ctrl.signal.aborted)throw Error('cancelada');
   if(r.ok){
    const fin=cuerpo.trim().split('\n').map(l=>JSON.parse(l)).at(-1);
    if(fin?.type!=='answer'||typeof fin.answer!=='string'||!fin.answer.trim())throw Error('respuesta');
@@ -4222,10 +4267,11 @@ async function hablar(texto,reintento=true){
   else burbuja('Nubi no pudo responder esta vez. No se descontó el mensaje.','aviso');
   pintarUso();
  }catch(e){
+  if(turno!==generacion)return;
   if(ctrl.signal.aborted&&ctrl.signal.reason!=='tiempo')burbuja('Detuviste la respuesta.','aviso');
   else burbuja('Sin conexión con Nubi. Revisa internet e inténtalo otra vez.','aviso');
- }finally{clearTimeout(tiempo);if(pendiente===ctrl)pendiente=null;estado('listo');quieta()}
- if(otra&&caja.open&&await iniciar())return hablar(texto,false);
+ }finally{clearTimeout(tiempo);if(pendiente===ctrl){pendiente=null;estado('listo');quieta()}}
+ if(otra&&turno===generacion&&caja.open&&await iniciar()&&turno===generacion)return hablar(texto,false);
 }
 async function enviar(texto){
  texto=texto.trim();
@@ -4240,7 +4286,8 @@ async function enviar(texto){
  if(finanzas.test(texto)||remainingPlan(plano(texto),false)||(/\d/.test(texto)&&typedProvider(plano(texto))))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Elige qué hacemos:');
  if(privado.test(texto))return burbuja('No envié ese mensaje: parece tener datos privados (números largos, correos, enlaces o claves).','aviso');
  if(!aceptado())return puerta();
- if(!sesion&&!await iniciar())return;
+ if(/^\s*\d+(?:[.,]\d+)?\s*$/.test(texto)||/\b(?:saldo|pagué|efectivo|facturas?|cobro|prestamo|finanzas|interés|ahorros?|cuotitas?|euros?|reales|quincenas?|mensualidad)\b/i.test(texto))return local('Las cantidades y los pagos se revisan en este dispositivo.');
+ const turno=generacion;if(!sesion&&!await iniciar()||turno!==generacion)return;
  // Si el servidor ya dijo que no queda cupo, no se envía nada hasta la renovación.
  if(!renovado()){
   const sigue=' La agenda, las cuotas y el plan siguen funcionando.';
@@ -4311,7 +4358,9 @@ function iniciarPago(texto){
 }
 function abrirDesdeChat(abrir){
  const antes=new Set(data.records.map(x=>x.id)),copia=JSON.stringify(data.records);
+ const origen=generacion;
  const alCerrar=()=>{
+  if(origen!==generacion)return;
   if(pausa){
    pausa=false;botonesEd('¿Qué quieres corregir del borrador? Puedes indicar el nombre, la fecha o el monto de una cuota.',[]);edicion={paso:'borrador'};return;
   }
@@ -4936,12 +4985,253 @@ function ajustar(){
  const v=visualViewport;if(!v||!caja.open)return;
  alFinal(()=>{caja.style.setProperty('--nb-h',v.height+'px');caja.style.setProperty('--nb-top',v.offsetTop+'px')});
 }
-entrada.onclick=()=>{
+// El almacén de conversaciones es independiente del respaldo y de la foto.
+// Las burbujas guardan solo texto. Ningún control ni manejador se deserializa.
+const hNew=q('#nhNew'),hList=q('#nhList'),hTitle=q('#nhTitle'),hErr=q('#nhError');
+const chats=new Map(),vivos=new Map();
+let dbChat=null,actual=null,carga=null,generacion=0,relojChat=0,canalChat=null;
+const fechaChat=()=>relojChat=Math.max(relojChat+1,Date.now());
+const orden=()=>[...chats.values()].sort((a,b)=>b.updated-a.updated);
+const uid=()=>crypto.randomUUID?.()||Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-');
+function falloChat(){
+ hErr.textContent='No se puede guardar el historial aquí. Los cambios solo durarán en esta pestaña.';
+ hErr.hidden=false;
+ const aviso=q('#nhAviso');if(aviso)aviso.textContent=hErr.textContent;
+}
+function conectarChats(){
+ return new Promise((ok,no)=>{
+  const req=indexedDB.open('al-dia-nubi-chats',1);let vence=false;
+  const stop=()=>{vence=true;no(Error('almacenamiento'))};
+  const timer=setTimeout(stop,5000);
+  req.onupgradeneeded=()=>{
+   const db=req.result;
+   db.createObjectStore('chats',{keyPath:'id'});
+   db.createObjectStore('mensajes',{autoIncrement:true}).createIndex('chat','chat');
+   db.createObjectStore('vista');
+  };
+  req.onblocked=req.onerror=stop;
+  req.onsuccess=()=>{
+   clearTimeout(timer);if(vence){req.result.close();return}
+   dbChat=req.result;
+   dbChat.onversionchange=()=>{dbChat.close();dbChat=null;falloChat()};
+   const tx=dbChat.transaction(['chats','vista']);
+   const lista=tx.objectStore('chats').getAll(),ultimo=tx.objectStore('vista').get('activo');
+   tx.onabort=stop;tx.oncomplete=()=>{
+    for(const row of lista.result){
+     chats.set(row.id,row);relojChat=Math.max(relojChat,row.updated);
+    }
+    ok(ultimo.result);
+   };
+  };
+ });
+}
+function sincronizar(store,fn){
+ if(!dbChat){falloChat();return Promise.resolve(false)}
+ return new Promise(resolve=>{
+  try{
+   const tx=dbChat.transaction(store,'readwrite');
+   tx.oncomplete=()=>resolve(true);
+   tx.onabort=()=>{falloChat();resolve(false)};
+   fn(tx);
+  }catch{falloChat();resolve(false)}
+ });
+}
+function seleccionarChat(id){
+ return sincronizar(['vista'],tx=>tx.objectStore('vista').put(id,'activo'));
+}
+function registrar(h,msg=null,renombrar=false){
+ const nuevo=!chats.has(h.id);h.updated=fechaChat();chats.set(h.id,h);
+ const meta={...h};
+ if(msg)vivos.get(h.id).push(msg);
+ sincronizar(['chats','mensajes','vista'],tx=>{
+  const items=tx.objectStore('chats');
+  function poner(){
+   items.put(meta);
+   if(msg)tx.objectStore('mensajes').add({chat:h.id,...msg});
+   if(nuevo)tx.objectStore('vista').put(h.id,'activo');
+  }
+  if(nuevo)return poner();
+  const buscar=items.get(h.id);
+  buscar.onsuccess=()=>{
+   if(!buscar.result)return; // No recrear algo borrado en otra pestaña.
+   if(renombrar)meta.draft=buscar.result.draft;
+   else meta.title=buscar.result.title;
+   poner();
+  };
+ });
+}
+function guardarTexto(){
+ if(actual&&actual.draft!==input.value){actual.draft=input.value;registrar(actual)}
+}
+function guardarBurbuja(b){
+ const h=actual;if(!h)return;
+ queueMicrotask(()=>{
+  if(!vivos.has(h.id))return;
+  const copia=b.cloneNode(true);
+  copia.querySelectorAll('button,.nb-acts,svg,.nb-symbol').forEach(e=>e.remove());
+  copia.querySelectorAll('.nb-amount>b,.nb-report h4 span').forEach(e=>e.before(' · '));
+  copia.querySelectorAll('h3,h4,h5,p,div,small,strong,b,br').forEach(e=>e.after('\n'));
+  const texto=copia.textContent.replace(/\n\s*\n+/g,'\n').trim();
+  if(texto)registrar(h,{yo:b.classList.contains('yo'),texto});
+ });
+}
+async function leerMensajes(h){
+ if(vivos.has(h.id))return vivos.get(h.id);
+ try{
+  const lista=await new Promise((ok,no)=>{
+   const r=dbChat.transaction('mensajes').objectStore('mensajes').index('chat').getAll(h.id);
+   r.onerror=no;r.onsuccess=()=>ok(r.result.map(x=>({yo:!!x.yo,texto:String(x.texto)})));
+  });
+  if(chats.has(h.id))vivos.set(h.id,lista);return lista;
+ }catch{falloChat();vivos.set(h.id,[]);return []}
+}
+function nuevoHilo(){
+ let i=chats.size+1;const names=new Set(orden().map(x=>x.title));while(names.has('Chat '+i))i++;
+ const h={id:uid(),title:'Chat '+i,draft:'',updated:fechaChat()};vivos.set(h.id,[]);return h;
+}
+function dejarChat(){
+ generacion++;iniciando=null;
+ if(actual){
+  guardarTexto();
+  if(pendiente)registrar(actual,{yo:false,texto:'Respuesta interrumpida al salir del chat.'});
+ }
+ pendiente?.abort();pendiente=null;historial=[];quieta();estado('listo');
+ finTurno();reciente=[];foco=[];borrador=null;pausa=false;flujo=null;
+ log.replaceChildren();input.value='';actual=null;
+}
+function esperaHilo(v){
+ input.disabled=hNew.disabled=hList.disabled=envio.disabled=v;
+}
+function mostrarGuardados(ms){
+ let inicio=ms.length;
+ const mas=document.createElement('button');mas.type='button';mas.className='nh-more';mas.textContent='Ver mensajes anteriores';
+ function lote(){
+  const end=inicio;inicio=Math.max(0,end-40);
+  const frag=document.createDocumentFragment();
+  for(const r of ms.slice(inicio,end)){
+   const b=document.createElement('div');b.className='nb-msg nh-past '+(r.yo?'yo':'nubi');
+   b.textContent=r.texto;frag.append(b);
+  }
+  log.prepend(frag);if(inicio)log.prepend(mas);else mas.remove();
+ }
+ mas.onclick=()=>{const y=log.scrollHeight;const t=log.scrollTop;lote();log.scrollTop=t+log.scrollHeight-y};
+ lote();
+ const d=document.createElement('p');d.className='nh-divider';d.textContent='Historial local · La nube empieza aquí sin mensajes anteriores.';log.append(d);
+}
+async function abrirHilo(h,crear=false){
+ dejarChat();esperaHilo(true);const turno=generacion;
+ const ms=await leerMensajes(h);if(turno!==generacion||!caja.open)return;
+ actual=h;if(crear)registrar(h);else if(chats.has(h.id))seleccionarChat(h.id);
+ hTitle.textContent=h.title;hTitle.title=h.title;
+ if(ms.length)mostrarGuardados(ms);else bienvenida();
+ if(!aceptado())puerta();
+ input.value=h.draft;esperaHilo(false);crecer();
+ if(ms.length)abajo();else log.scrollTop=0;
+}
+async function abrirChats(){
+ esperaHilo(true);const turno=generacion;
+ if(!carga)carga=conectarChats().catch(()=>{falloChat();return null});
+ const id=await carga;
+ if(!caja.open||generacion!==turno)return;
+ const h=chats.get(ultimoVisto)||chats.get(id)||orden()[0]||nuevoHilo();
+ ultimoVisto=h.id;await abrirHilo(h);
+}
+let ultimoVisto='';
+hNew.onclick=async()=>{
+ if(!actual)return;
+ const next=nuevoHilo();ultimoVisto=next.id;await abrirHilo(next,true);hNew.focus({preventScroll:true});
+};
+const menu=document.createElement('dialog');menu.className='nh-menu';menu.setAttribute('aria-labelledby','nhHeading');
+caja.append(menu);
+function botonH(nombre,clase,fn,rotulo){
+ const b=document.createElement('button');b.type='button';b.className=clase;b.textContent=nombre;
+ if(rotulo)b.setAttribute('aria-label',rotulo);b.onclick=fn;return b;
+}
+function cabeceraH(t){
+ menu.replaceChildren();
+ const head=document.createElement('div');head.className='nh-head';
+ const tit=document.createElement('h3');tit.id='nhHeading';tit.textContent=t;
+ head.append(tit,botonH('✕','nh-x',()=>menu.close(),'Cerrar historial'));menu.append(head);
+}
+function notaH(s){
+ const p=document.createElement('p');p.textContent=s;menu.append(p);return p;
+}
+function accionesH(ok,label,danger=false){
+ const d=document.createElement('div');d.className='nh-actions';
+ const atras=botonH('Cancelar','',listaChats);
+ d.append(atras,botonH(label,danger?'nh-danger':'nh-save',ok));menu.append(d);return atras;
+}
+function cambiarTitulo(h){
+ cabeceraH('Editar título');
+ const label=document.createElement('label');label.textContent='Nombre del chat';
+ const t=document.createElement('input');t.maxLength=52;t.autocomplete='off';t.value=h.title;t.id='nhName';label.append(t);menu.append(label);
+ const guardar=()=>{
+  if(!t.value.trim()){t.setCustomValidity('Escribe un título.');t.reportValidity();return}
+  if(chats.has(h.id)){h.title=t.value.trim();registrar(h,null,true);if(h===actual)hTitle.title=hTitle.textContent=h.title}
+  listaChats();
+ };
+ t.oninput=()=>t.setCustomValidity('');t.onkeydown=e=>{if(!e.isComposing&&e.key==='Enter'){e.preventDefault();guardar()}};
+ accionesH(guardar,'Guardar título');t.focus();t.select();
+}
+function quitarLocal(id){
+ const activo=actual?.id===id;
+ if(activo)dejarChat();
+ vivos.delete(id);chats.delete(id);
+ if(activo){const siguiente=orden()[0]||nuevoHilo();ultimoVisto=siguiente.id;abrirHilo(siguiente)}
+}
+function preguntarEliminar(h){
+ cabeceraH('¿Borrar este chat?');
+ notaH('Se borrarán los mensajes y el borrador de «'+h.title+'» en este navegador. Tus pagos y los demás chats seguirán intactos.');
+ accionesH(async e=>{
+  for(const btn of menu.querySelectorAll('button'))btn.disabled=true;
+  const ok=await sincronizar(['chats','mensajes'],tx=>{
+   tx.objectStore('chats').delete(h.id);
+   const m=tx.objectStore('mensajes'),c=m.index('chat').openKeyCursor(IDBKeyRange.only(h.id));
+   c.onsuccess=()=>{const row=c.result;if(row){m.delete(row.primaryKey);row.continue()}};
+  });
+  if(!ok&&dbChat){cabeceraH('No se pudo borrar');notaH('El historial no se pudo actualizar. Vuelve a intentarlo.');return}
+  quitarLocal(h.id);canalChat?.postMessage(h.id);
+  if(menu.open)listaChats();
+ },'Borrar chat',true).focus();
+}
+function listaChats(){
+ cabeceraH('Historial');
+ const intro=notaH(hErr.hidden?'Solo en este navegador, fuera del respaldo. Al volver a un chat, la nube empieza sin leer los mensajes anteriores.':hErr.textContent);
+ intro.id='nhAviso';
+ const list=document.createElement('div');list.className='nh-rows';menu.append(list);
+ for(const h of orden()){
+  const row=document.createElement('div');row.className='nh-row';
+  const elegir=botonH('','nh-open',async()=>{
+   menu.close();if(actual===h)return;ultimoVisto=h.id;
+   await abrirHilo(h);hList.focus({preventScroll:true});
+  });
+  const nombre=document.createElement('strong');nombre.textContent=h.title;
+  const info=document.createElement('small');
+  info.textContent=(h===actual?'Actual · ':'')+(h.draft?'Borrador · ':'')+new Date(h.updated).toLocaleString('es-VE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  if(h===actual)elegir.setAttribute('aria-current','true');
+  elegir.append(nombre,info);
+  const icono=(d,clase,fn,titulo)=>{
+   const btn=botonH('',clase,fn,titulo+' «'+h.title+'»');btn.title=titulo;
+   btn.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+d+'"/></svg>';return btn;
+  };
+  row.append(elegir,icono('M4 16 16 4l4 4L8 20H4zM13 7l4 4','nh-rename',()=>cambiarTitulo(h),'Editar título'),icono('M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7','nh-delete',()=>preguntarEliminar(h),'Borrar chat'));
+  list.append(row);
+ }
+ if(!chats.size)notaH('Aquí aparecerán tus chats cuando escribas.');
+ menu.append(botonH('＋ Nuevo chat','nh-save',()=>{menu.close();hNew.click()}));
+ if(!menu.open)menu.showModal();
+ menu.querySelector('.nh-x').focus({preventScroll:true});
+}
+menu.addEventListener('close',()=>{if(caja.open)hList.focus({preventScroll:true})});
+hList.onclick=()=>{verAjustes(false);verUso(false);listaChats()};
+try{
+ canalChat=new BroadcastChannel('al-dia-nubi-borrado');
+ canalChat.onmessage=e=>{if(chats.has(e.data)){quitarLocal(e.data);if(menu.open)listaChats()}};
+}catch{}
+
+entrada.onclick=async()=>{
  caja.showModal();document.documentElement.classList.add('nb-open');ajustar();pintarUso();cargarFondo();
- if(!log.children.length)bienvenida();
- if(log.querySelector('.nb-welcome'))log.scrollTop=0;
- // El aviso aparece solo la primera vez; después, la sesión anónima se pide al abrir.
- if(!aceptado())puerta();else if(sesion)consultarUso();else iniciar();
+ await abrirChats();
 };
 caja.querySelector('.nb-close').onclick=()=>caja.close();
 caja.addEventListener('cancel',e=>{
@@ -4949,20 +5239,20 @@ caja.addEventListener('cancel',e=>{
  else if(!panelUso.hidden){e.preventDefault();verUso(false);botonUso.focus()}
  else if(!panelAj.hidden){e.preventDefault();verAjustes(false);botonAj.focus()}
 });
-caja.addEventListener('close',()=>{finTurno();if(borrador){reciente=borrador.prev;borrador=null;pausa=false;foco=[]}flujo=null;pendiente?.abort();quieta();estado('listo');verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
+caja.addEventListener('close',()=>{dejarChat();verUso(false);verAjustes(false);cerrarEditor(false);document.documentElement.classList.remove('nb-open');entrada.focus()});
 // Los botones de la app (plan, añadir cuota) cierran Nubi y siguen al manejador general.
 caja.addEventListener('click',e=>{
  if(e.target.closest('[data-act]'))caja.close();
  if(!e.target.closest('.nb-usewrap'))verUso(false);
  if(!e.target.closest('.nb-ajustes,.nb-gear,.nb-editor'))verAjustes(false);
 });
-botonUso.onclick=()=>{verAjustes(false);verUso();if(!panelUso.hidden&&sesion)consultarUso()};
+botonUso.onclick=()=>{verAjustes(false);verUso();if(!panelUso.hidden&&aceptado()){if(sesion)consultarUso();else iniciar()}};
 botonAj.onclick=()=>verAjustes();
 caja.querySelector('#nbStop').onclick=()=>pendiente?.abort();
 // «Enviar»: estrellita fugaz con estela y un toque háptico corto donde el teléfono lo permite.
 caja.querySelector('#nbForm').onsubmit=e=>{
  e.preventDefault();const t=input.value;if(!t.trim()||pendiente)return input.focus();
- input.value='';crecer();
+ input.value='';crecer();guardarTexto();
  try{navigator.vibrate?.(12)}catch{}
  if(!quieto()){envio.classList.remove('vuela');void envio.offsetWidth;envio.classList.add('vuela')}
  enviar(t);
@@ -4973,7 +5263,7 @@ function crecer(){
  envio.setAttribute('aria-disabled',String(!input.value.trim()));
 }
 input.addEventListener('input',()=>{
- crecer();
+ crecer();guardarTexto();
  // Solo un gesto local: el texto no se envía hasta pulsar Enviar.
  if(caja.dataset.estado==='esperando')return;
  if(!quieto()){avatar.classList.add('mira');clearTimeout(mirar);mirar=setTimeout(()=>avatar.classList.remove('mira'),1200)}
