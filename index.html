@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-13">
+<meta name="al-dia-shell" content="v9-astra-14">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -4280,13 +4280,16 @@ async function enviar(texto){
  burbuja(texto,'yo');
  // Los flujos de dinero y las cuatro acciones se resuelven aquí: nunca llegan al Worker.
  if(flujo)return seguirFlujo(texto);
+ if(conversar(texto))return;
  if(seguimiento(texto))return;
  const intento=intencion(texto);
  if(intento)return accion(intento,texto);
- if(finanzas.test(texto)||remainingPlan(plano(texto),false)||(/\d/.test(texto)&&typedProvider(plano(texto))))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Elige qué hacemos:');
+ // Lo personal (montos, proveedores, tu agenda, «debo», «mi saldo») se queda aquí; las preguntas
+ // generales de finanzas («¿qué es una tasa de interés?») pueden ir a la charla en la nube.
+ if(finanzas.test(texto)&&personal(texto)||remainingPlan(plano(texto),false)||(/\d/.test(texto)&&typedProvider(plano(texto))))return local('Eso lo resuelvo aquí en tu teléfono, sin enviarlo a la nube. Elige qué hacemos:');
  if(privado.test(texto))return burbuja('No envié ese mensaje: parece tener datos privados (números largos, correos, enlaces o claves).','aviso');
  if(!aceptado())return puerta();
- if(/^\s*\d+(?:[.,]\d+)?\s*$/.test(texto)||/\b(?:saldo|pagué|efectivo|facturas?|cobro|prestamo|finanzas|interés|ahorros?|cuotitas?|euros?|reales|quincenas?|mensualidad)\b/i.test(texto))return local('Las cantidades y los pagos se revisan en este dispositivo.');
+ if(/^\s*\d+(?:[.,]\d+)?\s*$/.test(texto)||/\b(?:saldo|pagué|efectivo|facturas?|cobro|prestamo|finanzas|interés|ahorros?|cuotitas?|euros?|reales|quincenas?|mensualidad)\b/i.test(texto)&&personal(texto))return local('Las cantidades y los pagos se revisan en este dispositivo.');
  const turno=generacion;if(!sesion&&!await iniciar()||turno!==generacion)return;
  // Si el servidor ya dijo que no queda cupo, no se envía nada hasta la renovación.
  if(!renovado()){
@@ -4985,6 +4988,250 @@ function ajustar(){
  const v=visualViewport;if(!v||!caja.open)return;
  alFinal(()=>{caja.style.setProperty('--nb-h',v.height+'px');caja.style.setProperty('--nb-top',v.offsetTop+'px')});
 }
+// ── Conversación local (v14) ────────────────────────────────────────────────────────────────
+// Más formas de hablar de tus pagos y respuestas sobre cómo usar la app. Todo se resuelve
+// en el teléfono con reglas fijas: consulta la agenda y abre los mismos diálogos de la app
+// («Registrar pago», «Editar pago», «Pagué todo»), que son los que piden la confirmación.
+// Nada de esto viaja a la nube ni gasta cupo.
+const escapar=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const pendientes=()=>data.records.filter(x=>!x.paidAt).sort(dateOrder);
+const claveDe=x=>x.service||referencia(x);
+// Busca en la agenda los pagos que el texto nombra: por nombre, servicio o el proveedor
+// reconocido con errores de escritura («crese», «caché»).
+function nombrados(s){
+ // El reconocedor falla a veces con la frase completa: se prueba también cada palabra, y solo
+ // cuenta si coincide con un pago que ya está en tu agenda.
+ const prueba=t=>{try{return typedProvider(t)?.name}catch{return null}};
+ const provs=new Set([prueba(s),...s.split(/[^a-z0-9+]+/).filter(t=>t.length>=4).map(prueba)].filter(Boolean).map(norm));
+ return data.records.filter(x=>{
+  if(provs.has(norm(x.service))||provs.has(norm(referencia(x))))return true;
+  return [x.service,referencia(x)].filter(Boolean).map(plano).some(k=>k.length>=3&&new RegExp('(?:^|[^a-z0-9])'+escapar(k)+'(?:$|[^a-z0-9])').test(s));
+ });
+}
+const nombreDe=rows=>claveDe(rows[0]);
+function opciones(texto,lista){
+ finTurno();
+ const b=nubi(texto);
+ const fila=document.createElement('span');fila.className='nb-acts';fila.dataset.nbfix='1';
+ for(const [label,fn] of [...lista,['Cancelar',()=>nubi('Listo, no cambié nada en tu agenda.')]]){
+  const el=document.createElement('button');el.type='button';el.className='secondary';el.textContent=label;
+  el.onclick=()=>{if(!el.isConnected||pendiente)return;finTurno();fn()};
+  fila.append(el);
+ }
+ b.append(fila);abajo();return b;
+}
+const resumenFila=x=>x.name+' · '+money(x.cents,x.currency)+' · '+(x.due<today?'venció el '+date(x.due):'vence '+cuando(x.due));
+// Abre un diálogo de la app y, al cerrarse, cuenta qué cambió (o que no cambió nada).
+function dialogo(abrir,despues){
+ const copia=JSON.stringify(data.records),origen=generacion;
+ const alCerrar=()=>{
+  if(origen!==generacion)return;
+  if(sheet.open)return sheet.addEventListener('close',alCerrar,{once:true});
+  if(JSON.stringify(data.records)===copia)return nubi('No cambié nada: tu agenda quedó igual.');
+  despues();
+ };
+ try{abrir();if(sheet.open)sheet.addEventListener('close',alCerrar,{once:true});else alCerrar()}
+ catch(e){nubi('No pude abrir ese pago: '+e.message)}
+}
+const quedan=clave=>pendientes().filter(x=>claveDe(x)===clave);
+function tras(clave){
+ const resto=quedan(clave);
+ return resto.length?' De '+clave+' te '+(resto.length===1?'queda 1 cuota':'quedan '+resto.length+' cuotas')+' por '+montos(resto)+'.':' Ya no te quedan cuotas pendientes de '+clave+'.';
+}
+
+// 1) «Ya pagué Krece», «cancelé la cuota de Cashea», «marca como pagado el de luz».
+function marcarPagado(s){
+ if(/\b(todo|todos|todas|la quincena|esta quincena)\b/.test(s)&&!nombrados(s).length){
+  return dialogo(()=>reviewAction('bulk'),()=>{
+   const n=data.records.filter(x=>x.paidAt===today).length;
+   nubi('Listo, quedaron registrados en tu historial'+(n?' ('+n+' con fecha de hoy)':'')+'. No se movió dinero.',botones([['data-act','history','Ver historial']]));
+  });
+ }
+ const rows=nombrados(s),pend=rows.filter(x=>!x.paidAt).sort(dateOrder);
+ if(!rows.length){
+  const prox=pendientes().slice(0,4);
+  if(!prox.length)return nubi('No tienes pagos pendientes en tu agenda.');
+  return opciones('¿Cuál pagaste? Estos son tus próximos pendientes:',prox.map(x=>[resumenFila(x),()=>abrirPago(x)]));
+ }
+ if(!pend.length)return nubi('Todos tus pagos de '+nombreDe(rows)+' ya están marcados como pagados.',botones([['data-act','history','Ver historial']]));
+ const grupos=[...new Set(pend.map(claveDe))];
+ const primeras=grupos.map(k=>pend.find(x=>claveDe(x)===k));
+ if(primeras.length===1){
+  const x=primeras[0];
+  return opciones('¿Registro como pagada esta cuota?\n• '+resumenFila(x)+'\nSe abre «Registrar pago» para que confirmes la fecha. No se mueve dinero.',[
+   ['Sí, registrar pago',()=>abrirPago(x)],
+   ...pend.slice(1,3).map(y=>['Es otra: '+y.name+' · '+date(y.due),()=>abrirPago(y)])
+  ]);
+ }
+ opciones('Encontré varios pagos con ese nombre. ¿Cuál pagaste?',primeras.slice(0,4).map(x=>[resumenFila(x),()=>abrirPago(x)]));
+}
+function abrirPago(x){
+ const actual=data.records.find(y=>y.id===x.id);
+ if(!actual||actual.paidAt)return nubi('Ese pago ya no está pendiente. Revisa tu agenda.',botones([verAgenda]));
+ dialogo(()=>mark(actual),()=>{
+  const hecho=data.records.find(y=>y.id===x.id);
+  if(!hecho?.paidAt)return nubi('No marqué ese pago.');
+  nubi('Listo, registré '+hecho.name+' ('+money(hecho.cents,hecho.currency)+') como pagado el '+date(hecho.paidAt)+'.'+tras(claveDe(hecho)),botones([['data-act','history','Ver historial']]));
+ });
+}
+// ¿Ya pagué…?: solo consulta.
+function estadoPago(s){
+ const rows=nombrados(s);
+ if(!rows.length)return false;
+ const pagados=rows.filter(x=>x.paidAt).sort((a,b)=>b.paidAt.localeCompare(a.paidAt)),pend=rows.filter(x=>!x.paidAt).sort(dateOrder);
+ const partes=[];
+ partes.push(pagados.length?'Tu último pago registrado de '+nombreDe(rows)+' fue '+pagados[0].name+' el '+date(pagados[0].paidAt)+'.':'No tienes pagos de '+nombreDe(rows)+' marcados como pagados.');
+ if(pend.length)partes.push('El próximo pendiente es '+resumenFila(pend[0])+'.');
+ nubi(partes.join(' '),pend.length?undefined:botones([['data-act','history','Ver historial']]));
+ if(pend.length)opciones('¿Quieres registrarlo como pagado?',[['Sí, registrar pago',()=>abrirPago(pend[0])]]);
+ return true;
+}
+
+// 2) «¿Cuánto me falta de Cashea?», «¿cuándo termino de pagar Krece?», «¿cuántas cuotas me quedan?».
+function falta(s){
+ const rows=nombrados(s);
+ if(!rows.length){
+  if(!/\bcuando\b/.test(s))return false;
+  const pend=pendientes();if(!pend.length){nubi('No tienes pagos pendientes en tu agenda.');return true}
+  const claves=[...new Set(pend.map(claveDe))];
+  nubi('Así terminan tus pagos pendientes:\n'+claves.slice(0,8).map(k=>{
+   const g=pend.filter(x=>claveDe(x)===k);
+   return '• '+k+': '+(g.length===1?'1 pago, ':g.length+' pagos, el último ')+'el '+date(g.at(-1).due)+' · '+montos(g);
+  }).join('\n')+(claves.length>8?'\n…':''),botones([verAgenda]));
+  return true;
+ }
+ const pend=rows.filter(x=>!x.paidAt).sort(dateOrder),clave=nombreDe(rows);
+ if(!pend.length){nubi('No te queda nada pendiente de '+clave+'. Ya está todo marcado como pagado.',botones([['data-act','history','Ver historial']]));return true}
+ const vencidas=pend.filter(x=>x.due<today);
+ nubi('De '+clave+' te '+(pend.length===1?'queda 1 pago':'quedan '+pend.length+' pagos')+' por '+montos(pend)+'.'+
+  '\n• Próximo: '+resumenFila(pend[0])+
+  (pend.length>1?'\n• Último: '+date(pend.at(-1).due):'')+
+  (vencidas.length?'\n• Vencidos: '+vencidas.length+' por '+montos(vencidas):'')+
+  '\nCada moneda va por separado y no calculo intereses.',botones([verAgenda]));
+ return true;
+}
+
+// 3) «¿Qué me toca pagar?», «¿qué vence hoy?», «¿qué tengo atrasado?», «mi próximo pago».
+function proximos(s){
+ const pend=pendientes();
+ if(!data.records.length){sinAgenda();return}
+ if(!pend.length)return nubi('No tienes pagos pendientes. ¡Vas al día!',botones([['data-act','history','Ver historial']]));
+ const vencidos=pend.filter(x=>x.due<today),hoy=pend.filter(x=>x.due===today),man=pend.filter(x=>x.due===moveDay(today,1));
+ if(/\b(vencid\w*|atrasad\w*|retrasad\w*|moros\w*)\b/.test(s)){
+  return nubi(vencidos.length?'Tienes '+(vencidos.length===1?'1 pago vencido':vencidos.length+' pagos vencidos')+' por '+montos(vencidos)+':\n'+vencidos.slice(0,8).map(linea).join('\n'):'No tienes pagos vencidos.',botones([verAgenda]));
+ }
+ const partes=[];
+ if(vencidos.length)partes.push('Vencidos ('+montos(vencidos)+'):\n'+vencidos.slice(0,5).map(linea).join('\n'));
+ if(hoy.length)partes.push('Hoy ('+montos(hoy)+'):\n'+hoy.map(linea).join('\n'));
+ if(man.length)partes.push('Mañana ('+montos(man)+'):\n'+man.map(linea).join('\n'));
+ if(!hoy.length&&!man.length){
+  const sig=pend.find(x=>x.due>moveDay(today,1));
+  if(sig){const mismo=pend.filter(x=>x.due===sig.due);partes.push('Lo próximo es el '+date(sig.due)+' ('+montos(mismo)+'):\n'+mismo.map(linea).join('\n'))}
+ }
+ if(/\b(hoy)\b/.test(s)&&!hoy.length)partes.unshift('Hoy no vence nada.');
+ nubi(partes.join('\n\n'),botones([verAgenda]));
+}
+
+// 4) «Borra el pago de luz», «cambia el monto de Krece»: se abre «Editar pago», nunca se borra desde el chat.
+function editarPago(s,borrar){
+ const rows=nombrados(s);
+ const lista=(rows.length?rows:pendientes()).filter(x=>!x.paidAt).sort(dateOrder);
+ if(!data.records.length){sinAgenda();return}
+ const nota=borrar?'Te abro «Editar pago»; para borrarlo, toca «Eliminar este registro» y confirma allí. Desde el chat no borro nada.':'Te abro «Editar pago» para que lo cambies y guardes allí.';
+ if(!lista.length)return nubi(rows.length?'Los pagos de '+nombreDe(rows)+' ya están pagados. Para verlos o borrarlos, ve al historial.':'No tienes pagos pendientes.',botones([['data-act','history','Ver historial']]));
+ const unico=rows.length&&new Set(lista.map(claveDe)).size===1;
+ opciones((rows.length?'¿Cuál pago de '+nombreDe(rows)+'?':'¿Cuál pago?')+' '+nota,
+  lista.slice(0,unico?3:4).map(x=>[resumenFila(x),()=>{
+   const actual=data.records.find(y=>y.id===x.id);if(!actual)return nubi('Ese pago ya no está en tu agenda.');
+   dialogo(()=>edit(actual),()=>{
+    const sigue=data.records.find(y=>y.id===x.id);
+    nubi(sigue?'Listo, guardé los cambios de '+sigue.name+'.':'Listo, '+x.name+' ya no está en tu agenda.'+(borrar?' Si fue un error, vuelve a añadirlo o carga tu respaldo.':''),botones([verAgenda]));
+   });
+  }]));
+}
+
+// ── Cómo usar la app ──
+const masOpciones=['data-act','more','Abrir Más'];
+const AYUDA=[
+ [/\b(respaldo|backup|copia de seguridad|(exportar|importar|restaurar|recuperar|perder) (mis |los )?(datos|pagos)|cambi\w* de (telefono|celular)|otro (telefono|celular)|nuevo (telefono|celular))\b/,
+  'Tus pagos se guardan solo en este navegador. Para no perderlos:\n• Más → «Descargar respaldo» guarda un archivo JSON con todos tus pagos. No está cifrado: guárdalo en privado.\n• En otro teléfono, abre Al día y ve a Más → «Cargar mi respaldo».\nTus chats con Nubi no van en el respaldo.',[masOpciones]],
+ [/\b(instal\w*|desinstal\w*|icono|pantalla de inicio|pantalla principal|acceso directo|agregar a inicio|anadir a inicio)\b/,
+  'Para tener Al día como app:\n• Android (Chrome): si aparece, usa Más → «Instalar la app». Si no, abre el menú ⋮ del navegador y elige «Instalar app» o «Agregar a la pantalla principal».\n• iPhone (Safari): toca Compartir y elige «Agregar a Inicio».\nSi ya tienes el icono, ábrelo desde ahí. Las actualizaciones llegan solas: no hace falta reinstalar y tus pagos se conservan.',[masOpciones]],
+ [/\b(nuevo chat|historial de (chats?|conversacion\w*)|mis chats|otros chats|chats? anteriores?|conversaciones anteriores|(borrar|renombrar|cambiar el nombre (a|de)) (un |el |este |los |mis )?chats?)\b/,
+  'Arriba en este chat tienes «Nuevo chat» e «Historial». En Historial puedes volver a un chat (con su borrador), cambiarle el nombre con el lápiz o borrarlo con la papelera. Los chats se guardan solo en este navegador y fuera del respaldo; al volver a uno, la nube no lee los mensajes anteriores.'],
+ [/\b(fechas? de cobro|dias? de cobro|(cambiar|ajustar|mover) (la |mi |el )?(quincena|cobro))\b/,
+  'Al día organiza tus pagos por quincena: el primer cobro es el día 15 y el segundo, el 30 o el último día del mes. Puedes ajustar el segundo cobro de cualquier mes en Más → «Fechas de cobro».',[masOpciones]],
+ [/\b(modo oscuro|modo claro|tema (oscuro|claro)|(cambiar|poner) (el )?tema|apariencia|foto de perfil|fondo (de|del) (la app|chat|nubi|pantalla)|(cambiar|poner) (el |un )?fondo|poner una foto)\b/,
+  'Para cambiar el aspecto:\n• Toda la app: Más → Apariencia (Claro u Oscuro), y Más → «Perfil y fondo» para tus fotos.\n• Este chat: el botón de ajustes arriba a la izquierda cambia el fondo de Nubi o pone una foto tuya.',[masOpciones]],
+ [/\b(privacidad|mis datos|que (envias|mandas|sabes|guardas)|(va|van|viaja\w*|mandas?|envias?) a la nube|es seguro (usar|esto|nubi|al dia)|quien (ve|puede ver) mis|donde se guarda\w*)\b/,
+  'Tus pagos, cuotas, cálculos y chats se quedan en este teléfono. Solo la charla general (lo que no es sobre tus pagos) viaja a Cloudflare para que Nubi responda, y no se guarda allí. Al día no se conecta a bancos, no hace pagos y no manda avisos. Evita escribir claves o datos bancarios.'],
+ [/\b(cupo|limite de (mensajes|nubi)|mensajes (al|por) dia|uso de nubi|cuantos mensajes|se acabo (el cupo|nubi))\b/,
+  'La charla general en la nube tiene un límite diario por conexión y otro compartido; lo ves en «Uso de Nubi», arriba a la derecha. Lo de tus pagos (agregar, consultar, marcar pagado, organizar cuotas) no gasta cupo porque se resuelve en el teléfono.'],
+ [/\b(pague todo|marcar todo como pagado|borrar todo|borrar todos mis (datos|pagos))\b/,
+  'En Más → Acciones rápidas tienes «Pagué todo» (marca los de esta quincena y los atrasos, y puedes deshacerlo) y «Borrar todo» (quita todos los registros, incluido el historial; descarga antes un respaldo).',[masOpciones]],
+ [/\b(la agenda|el historial|la pantalla de inicio|las pantallas|botones de abajo|menu de abajo|secciones de la app|mas opciones)\b/,
+  'Las pantallas de abajo:\n• Inicio: tu resumen de la quincena.\n• Agenda: todos tus pagos por fecha; toca uno para editarlo o borrarlo.\n• Añadir: crea un pago a mano o elige un servicio.\n• Historial: los pagos que marcaste; toca la marca para deshacer.\n• Más: apariencia, fechas de cobro, respaldo y acciones rápidas.',[verAgenda]],
+ [/\b(como (marco|registro|anoto) (un |el |mis )?pagos?|marcar (un |como )?pagad\w*|desmarcar)\b/,
+  'Dímelo aquí, por ejemplo «ya pagué Krece», y te abro «Registrar pago» para confirmar la fecha. También puedes hacerlo en la Agenda tocando la marca del pago; en Historial, tocar la marca lo deshace.',[verAgenda]],
+ [/\b(como (agrego|anado|anoto|registro|pongo) (un |una |mis )?(pagos?|cuotas?|deudas?))\b/,
+  'Escríbelo con tus palabras, por ejemplo «Debo 3 cuotas de $8 de Cashea desde mañana cada mes». Te pregunto lo que falte y nada se guarda hasta que lo revises y confirmes. También puedes usar Añadir, abajo.',[['data-nb','pago','Quiero agregar un pago']]],
+ [/\b(como funciona (la app|al dia|esto)|ver como funciona|(recorrido|demo|tutorial) de (la app|al dia))\b/,
+  'En Más → «Ver cómo funciona» hay un recorrido de 40 segundos con datos ficticios.',[masOpciones]],
+];
+const pideAyuda=s=>/\b(como|donde|para que|que es|que significa|puedo|se puede|ayuda|explica\w*|ensena\w*|no se|no encuentro|quiero|necesito|hay)\b/.test(s);
+function ayudaApp(s,pregunta=false){
+ if(/^(ayuda|help|que (puedes|sabes) hacer|que haces|como funcionas|en que me (ayudas|puedes ayudar)|para que sirves)\b/.test(s)){
+  local('Esto es lo que hago aquí en tu teléfono, sin gastar cupo:\n• Anotar pagos y cuotas con tus palabras («Debo $8 de Krece el 17»).\n• Decirte qué vence, qué tienes atrasado y cuánto te falta de cada uno.\n• Registrar un pago («ya pagué Cashea») o abrirlo para editarlo.\n• Organizar tus cuotas con tu dinero y explicarte la app (respaldo, instalarla, temas).\nLo demás lo conversamos en la nube.');
+  return true;
+ }
+ if(!pregunta&&!pideAyuda(s))return false;
+ if(/\binstal\w*\b/.test(s)&&!/\b(app|aplicacion|al dia|esto|esta|nubi|icono|telefono|celular|iphone|android|pantalla)\b/.test(s)&&!/^(como|donde)( la| se)? instal\w*\s*$/.test(s))return false;
+ const hit=AYUDA.find(([r])=>r.test(s));
+ if(!hit)return false;
+ nubi(hit[1],hit[2]?botones(hit[2]):undefined);
+ return true;
+}
+
+// Punto de entrada: true si la frase se resolvió aquí.
+function conversar(texto){
+ if(edicion||borrador)return false;
+ const s=plano(texto).replace(/[¿?¡!.]+/g,' ').replace(/\s+/g,' ').trim();
+ const pregunta=/[¿?]/.test(texto);
+ if(ayudaApp(s,pregunta))return true;
+ const tieneAgenda=data.records.length>0;
+ // ¿Ya pagué…? (pregunta) antes que «ya pagué» (afirmación).
+ const pago=/\b(ya )?(pague|pagamos|pagado|pagada|cancele|cancelamos|abone|abonamos|liquide|deposite|transferi)\b|\bmarca\w* (como )?pagad[oa]s?\b|\bregistra\w* (el |un |mi )?pago\b/;
+ if(pago.test(s)&&!/\b(como|cuando|cuanto|por que|donde)\b/.test(s)&&(!/\d/.test(s)||tieneAgenda&&nombrados(s).length)){
+  if(!tieneAgenda){sinAgenda();return true}
+  if(pregunta&&/\bya\b/.test(s))return estadoPago(s)||(marcarPagado(s),true);
+  marcarPagado(s);return true;
+ }
+ if(/\b(cuanto|que) (me |le )?(falta\w*|queda\w*|resta\w*|debo|sigo debiendo)\b|\bcuando (termino|acabo|salgo|dejo) de pagar\b|\bcuant[ao]s (cuotas|pagos) (me |le )?(faltan|quedan|debo)\b|\bcuanto (le )?debo (a|en|de)\b/.test(s)){
+  if(!tieneAgenda){sinAgenda();return true}
+  if(falta(s))return true;
+  return false; // «¿cuánto debo?» sin nombre: lo resuelve «Mis cuentas».
+ }
+ if(/\b(que|cual(es)?) (me |nos )?(toca|tengo que|hay que|debo) pagar\b|\b(mi |el )?proximo pago\b|\bque (me )?vence (hoy|manana)\b|\bque (pagos? )?(tengo )?(vencid\w*|atrasad\w*|retrasad\w*)\b|\b(tengo|hay) (algo |pagos? )?(vencid\w*|atrasad\w*|pendiente\w*) (hoy|manana)?\b|\bme toca pagar\b(?!.*\d)/.test(s)){
+  proximos(s);return true;
+ }
+ const borrar=/\b(borra\w*|elimina\w*|quita\w*)\b.*\b(pago|cuota|deuda|registro)s?\b|\b(borra\w*|elimina\w*|quita\w*) (el|la|los|las) (de )?/.test(s)&&!/\bchats?\b/.test(s);
+ const cambiar=/\b(cambia\w*|edita\w*|modifica\w*)\b.*\b(pago|cuota)\b/.test(s)&&!/\b(fecha|vence|monto|importe|nombre|es de|son)\b/.test(s);
+ if(borrar||cambiar){
+  if(!tieneAgenda){sinAgenda();return true}
+  editarPago(s,borrar);return true;
+ }
+ return false;
+}
+// Lo que se queda en el teléfono: montos, proveedores conocidos o de tu agenda y frases en
+// primera persona sobre tu dinero. Las preguntas generales sobre finanzas van a la charla.
+function personal(texto){
+ const s=plano(texto);
+ if(/[$€]\s*\d|\d\s*(?:[$€]|bs\b|ves\b|usd\b|eur\b|dolar|bolivar|euro|lucas?\b|verdes?\b)|\b(?:bs|usd|ves|eur)\.?\s*\d/.test(s))return true;
+ if(/\b(krece|crese|krese|cashea|cashe|cache|ubii|credi ?total|crediya|damasco|rapikom|cuadra|avilapay|da\+?cuotas)\b/.test(s))return true;
+ if(data.records.length&&nombrados(s).length)return true;
+ return /\b(debo|le debo|me deben|pague|me toca pagar|me falta pagar|tengo que pagar|mis (cuotas|deudas|pagos|cuentas|gastos|ingresos|finanzas|ahorros|tarjetas)|mi (saldo|sueldo|salario|quincena|deuda|cuota|presupuesto|tarjeta|cuenta|banco|cobro|pago|prestamo|credito|dinero|plata)|cobro el|me pagan|gano|tengo (una deuda|deudas|\d))\b/.test(s);
+}
+
 // El almacén de conversaciones es independiente del respaldo y de la foto.
 // Las burbujas guardan solo texto. Ningún control ni manejador se deserializa.
 const hNew=q('#nhNew'),hList=q('#nhList'),hTitle=q('#nhTitle'),hErr=q('#nhError');
