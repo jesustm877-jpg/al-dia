@@ -5,7 +5,7 @@
 <meta name="color-scheme" content="light"><style>html{background:#fff;color-scheme:light}html[data-theme=dark]{background:#000;color-scheme:dark}</style>
 <meta name="theme-color" content="#ffffff"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline';style-src 'self' 'unsafe-inline';font-src 'self' data:;img-src 'self' data: blob:;connect-src https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev;form-action 'none';base-uri 'none';object-src 'none';worker-src 'self'">
-<meta name="al-dia-shell" content="v9-astra-18">
+<meta name="al-dia-shell" content="v9-astra-19">
 <title>Al día · Mis pagos</title>
 <link rel="manifest" href="./manifest.webmanifest" crossorigin="use-credentials">
 <link rel="icon" href="./icon-192.png"><link rel="apple-touch-icon" href="./icon-192.png">
@@ -1553,13 +1553,13 @@ dialog.nh-menu::backdrop{background:#071c1766;backdrop-filter:blur(3px)}
  <button id="save" class="primary" type="submit">Guardar</button></div>
 </form></dialog>
 <input hidden id="file" type="file" accept=".json,application/json,text/plain">
-<dialog id="demo" aria-label="Cómo funciona Al día"><div class="between dialoghead"><h2>Cómo funciona</h2><button id="demoClose" type="button" class="round" aria-label="Cerrar">✕</button></div><video controls playsinline preload="none" width="1920" height="1080"></video><p class="plain" id="demoNote">Recorrido narrado de 40 segundos con datos ficticios.</p></dialog>
+<dialog id="demo" aria-label="Cómo funciona Al día"><div class="between dialoghead"><h2>Cómo funciona</h2><button id="demoClose" type="button" class="round" aria-label="Cerrar">✕</button></div><video controls playsinline preload="none" width="1920" height="1080"></video><p class="plain" id="demoNote">Recorrido narrado de 56 segundos con datos ficticios, con Nubi incluida.</p></dialog>
 <div id="notice" role="status" aria-live="polite"></div>
 <noscript>Activa JavaScript para llevar tu registro de pagos.</noscript>
 <script type="text/plain" id="appCode">
 'use strict';
 const privateAssistant=null;
-const demoVideo={src:'./al-dia-v9-video-narrado.mp4',inline:true}; const nubiApi="https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev";
+const demoVideo={src:'./al-dia-como-funciona.mp4',inline:true}; const nubiApi="https://nubi-cloudflare-prueba.cotiza-encargo.workers.dev";
 
 // Categories are stable ids; labels and suggested providers do not change stored amounts.
 const categories={
@@ -2782,7 +2782,7 @@ function render(){
  else if(view==='home')html=home(s);
  else if(view==='history')html='<div class="topline"><h1>Historial</h1></div>'+(s.paid.length?'<p class="meta">Total registrado · <b>'+sum(s.paid)+'</b></p>'+groups(s.paid,true,false)+'<p class="muted">Toca la marca para deshacer un pago.</p>':empty('Aún no hay pagos','Los pagos que marques aparecerán aquí con su fecha y método.'));
  else if(view==='agenda')html=agenda(s);
- else html='<div class="stack"><h1>Más opciones</h1><h2>Apariencia</h2>'+segment('theme',{light:'Claro',dark:'Oscuro'},theme)+'<div class="panel">'+setting('customize','image','Perfil y fondo','Elige fotos para tu perfil y tu saldo.',4)+setting('demo','play','Ver cómo funciona','Un recorrido de 40 segundos con datos ficticios.',1)+setting('cycle','agenda','Fechas de cobro','Ajusta el segundo cobro por mes.',1)+setting('exp','exp','Descargar respaldo','Guarda todos los pagos en un archivo JSON.',3)+setting('imp','imp','Cargar mi respaldo','Recupera un registro guardado.',2)+'</div><h2>Acciones rápidas</h2><div class="panel">'+setting('bulk','check','Pagué todo','Solo esta quincena y los atrasos.')+setting('clear','remove','Borrar todo','Todos los registros, incluido el historial.',3)+'</div><h2>Privacidad</h2><p class="plain">Solo se guarda en este navegador. Si cambias de dispositivo o borras sus datos, necesitarás el respaldo. El archivo no está cifrado. Guárdalo en privado.</p><p class="plain">El asistente usa modelos locales para reconocer servicios, categorías y errores de escritura. Puedes conservar el nombre que escribiste. Las fechas y los montos se extraen con reglas, y tú confirmas lo que se guarda.'+(privateAssistant?.notice||'')+'</p><p class="plain">Al día no se conecta a bancos ni a proveedores. No hace pagos ni manda avisos. Al abrir la app se generan las mensualidades hasta el mes siguiente.</p></div>';
+ else html='<div class="stack"><h1>Más opciones</h1><h2>Apariencia</h2>'+segment('theme',{light:'Claro',dark:'Oscuro'},theme)+'<div class="panel">'+setting('customize','image','Perfil y fondo','Elige fotos para tu perfil y tu saldo.',4)+setting('demo','play','Ver cómo funciona','Un recorrido de 56 segundos con datos ficticios.',1)+setting('cycle','agenda','Fechas de cobro','Ajusta el segundo cobro por mes.',1)+setting('exp','exp','Descargar respaldo','Guarda todos los pagos en un archivo JSON.',3)+setting('imp','imp','Cargar mi respaldo','Recupera un registro guardado.',2)+'</div><h2>Acciones rápidas</h2><div class="panel">'+setting('bulk','check','Pagué todo','Solo esta quincena y los atrasos.')+setting('clear','remove','Borrar todo','Todos los registros, incluido el historial.',3)+'</div><h2>Privacidad</h2><p class="plain">Solo se guarda en este navegador. Si cambias de dispositivo o borras sus datos, necesitarás el respaldo. El archivo no está cifrado. Guárdalo en privado.</p><p class="plain">El asistente usa modelos locales para reconocer servicios, categorías y errores de escritura. Puedes conservar el nombre que escribiste. Las fechas y los montos se extraen con reglas, y tú confirmas lo que se guarda.'+(privateAssistant?.notice||'')+'</p><p class="plain">Al día no se conecta a bancos ni a proveedores. No hace pagos ni manda avisos. Al abrir la app se generan las mensualidades hasta el mes siguiente.</p></div>';
  if(temporary)html='<p class="temporary">Vista temporal. Tu navegador no permite guardar aquí. Descarga un respaldo en Más antes de cerrar.</p>'+html;
  $('#app').innerHTML=(undoState&&!blocked?undoPanel():'')+html;
  updateLook();
@@ -6126,7 +6126,7 @@ const AYUDA=[
  [/\b(como (agrego|anado|anoto|registro|pongo) (un |una |mis )?(pagos?|cuotas?|deudas?))\b/,
   'Escríbelo con tus palabras, por ejemplo «Debo 3 cuotas de $8 de Cashea desde mañana cada mes». Te pregunto lo que falte y nada se guarda hasta que lo revises y confirmes. También puedes usar Añadir, abajo.',[['data-nb','pago','Quiero agregar un pago']]],
  [/\b(como funciona (la app|al dia|esto)|ver como funciona|(recorrido|demo|tutorial) de (la app|al dia))\b/,
-  'En Más → «Ver cómo funciona» hay un recorrido de 40 segundos con datos ficticios.',[masOpciones]],
+  'En Más → «Ver cómo funciona» hay un recorrido de 56 segundos con datos ficticios.',[masOpciones]],
 ];
 const pideAyuda=s=>/\b(como|donde|para que|que es|que significa|puedo|se puede|ayuda|explica\w*|ensena\w*|no se|no encuentro|quiero|necesito|hay)\b/.test(s);
 function ayudaApp(s,pregunta=false){
